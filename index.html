@@ -6,7 +6,9 @@
   <title>Training Log — Daniel Cortese</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <!-- ?v=time makes browsers fetch the newest files instead of a cached copy after an update -->
+  <script>document.write('<link rel="stylesheet" href="style.css?v=' + Date.now() + '">');</script>
+  <noscript><link rel="stylesheet" href="style.css"></noscript>
 </head>
 <body>
   <header class="hero">
@@ -70,7 +72,10 @@
   <footer>Data in <code>data.js</code> · logging rules in <code>CLAUDE.md</code></footer>
 
   <div class="tip" id="tip"></div>
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script>
+    (function (v) {
+      document.write(`<script src="data.js?v=${v}"><\/script><script src="app.js?v=${v}"><\/script>`);
+    })(Date.now());
+  </script>
 </body>
 </html>
