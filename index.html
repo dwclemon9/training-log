@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Training Log — Daniel Cortese</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">Winter block · 2026–27</p>
+      <h1>Training Log</h1>
+      <p class="sub">Daniel Cortese · 1500m / Mile · Road to sub-4</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" id="stats"></section>
+
+    <section class="card" id="weekly-card">
+      <div class="card-head">
+        <h2>Weekly mileage</h2>
+        <div class="legend">
+          <span><i class="dot easy"></i>Easy</span>
+          <span><i class="dot threshold"></i>Threshold</span>
+          <span><i class="dot vo2"></i>VO2+</span>
+        </div>
+      </div>
+      <div class="chart" id="weekly"></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card" id="cal-card">
+        <div class="card-head">
+          <h2>Every day</h2>
+          <p class="hint">Darker = more miles · ring = workout</p>
+        </div>
+        <div id="calendar"></div>
+      </section>
+
+      <section class="card" id="reps-card">
+        <div class="card-head">
+          <h2>Threshold rep pace</h2>
+          <p class="hint">Each dot is one rep (min/mi)</p>
+        </div>
+        <div class="chart" id="reps"></div>
+      </section>
+    </div>
+
+    <section class="card" id="log-card">
+      <div class="card-head">
+        <h2>Run log</h2>
+        <div class="filters" id="filters">
+          <button data-f="all" class="on">All</button>
+          <button data-f="easy">Easy</button>
+          <button data-f="threshold">Threshold</button>
+          <button data-f="vo2">VO2+</button>
+        </div>
+      </div>
+      <div class="log" id="log"></div>
+    </section>
+  </main>
+
+  <footer>Built by hand · data in <code>data.js</code></footer>
+
+  <div class="tip" id="tip"></div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
