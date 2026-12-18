@@ -1,39 +1,25 @@
-# Training Log website
+# Training Log
 
-A plain website with no frameworks and no install. All your runs through Dec 17 are already in `data.js`.
+Daniel Cortese's training log for the 2026–27 winter block. It's a plain website with no frameworks and no
+install, served by GitHub Pages from `main`.
 
-## Open it
-Unzip the folder and double-click `index.html`. It opens in your browser.
+## Logging runs
+Text the run to Claude ("7 easy", "2 up 5x4 min @ 510 508 505 505 505 75 off 2 down"). Claude adds it to `data.js`,
+checks it and pushes, and the site updates a minute later. The format and rules are in [`CLAUDE.md`](CLAUDE.md), so
+Claude Code on any computer follows the same conventions.
 
-## Edit it (recommended setup)
-1. Install **VS Code** (code.visualstudio.com).
-2. In VS Code, go to Extensions, search **Live Server**, and install it.
-3. Use File → Open Folder and pick this folder. Right-click `index.html` and choose **Open with Live Server**.
-4. Every time you save a file, the page reloads by itself.
+To add one by hand, copy the last line in `RUNS` in `data.js`, change the values, then run `node tools/check.js`.
 
-## What each file does
-| File | What's in it | Change it to... |
-|---|---|---|
-| `style.css` | Colors, fonts, spacing | Restyle. The colors at the top (`--accent`, `--easy`, etc.) change the whole site |
-| `index.html` | The page layout and section titles | Add, remove or reorder sections |
-| `app.js` | Draws the stats, charts, calendar and log | Add new charts or stats |
-| `data.js` | Every run and rep | Log new runs |
+## Working on it locally
+Open `index.html` in a browser; it works straight from disk. With VS Code's **Live Server** extension the page
+reloads every time you save.
 
-## Add a run
-Open `data.js` and copy the last entry in `RUNS`. Paste it right after, change the values, and save:
-```js
-{
- "date": "2026-12-18",
- "miles": 8,
- "type": "easy",        // easy | threshold | vo2 | off
- "session": "AM",       // optional
- "notes": "With Liam"   // optional
-},
-```
-Workout reps go in `REPS` the same way (`distance_m`, `time_s`, `rep`, `run`, `workout`).
+| File | What's in it |
+|---|---|
+| `data.js` | Every run and rep, one per line |
+| `app.js` | The stats, charts, calendar and log |
+| `index.html` | Page layout and section titles |
+| `style.css` | Colors, fonts, spacing. The colors at the top (`--accent`, `--easy`, ...) restyle the whole site |
+| `tools/check.js` | Checks the data and prints weekly totals |
 
-## Put it online (free)
-- **Fastest:** go to app.netlify.com/drop and drag this folder onto the page. You get a link right away.
-- **Better long-term:** make a GitHub repo, upload the files, and turn on Settings → Pages. Your site will be at `yourname.github.io/training-log`, and it updates whenever you push changes.
-
-Heads up: either way, anyone with the link can see your training and notes.
+The site is public: anyone with the link can see the training and notes.

@@ -61,6 +61,9 @@ h2 { font-size: 17px; font-weight: 600; }
 .axis text { fill: var(--muted); font-size: 11px; font-family: Inter, sans-serif; }
 .axis line, .grid line { stroke: var(--line); }
 .bar-total { fill: var(--text); font-size: 11px; font-weight: 600; }
+.champs-band { fill: var(--accent); fill-opacity: .1; }
+.champs-label { fill: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+.card-head .hint { margin-top: 4px; }
 
 /* ---------- Calendar ---------- */
 .cal-wrap { overflow-x: auto; }
@@ -91,6 +94,14 @@ h2 { font-size: 17px; font-weight: 600; }
 .row .mi { font-family: "JetBrains Mono", monospace; font-size: 18px; }
 .row .mi small { font-size: 11px; color: var(--muted); }
 .row .body { font-size: 14px; line-height: 1.45; }
+.splits { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+.split {
+  font-family: "JetBrains Mono", monospace; font-size: 12px; padding: 2px 7px; border-radius: 6px;
+  background: #22252d; border-bottom: 2px solid var(--threshold); color: var(--text);
+}
+.split.vo2 { border-bottom-color: var(--vo2); }
+.split.out { opacity: .45; }
+.split-avg { color: var(--muted); font-size: 12px; margin-left: 6px; }
 .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #262a33; color: var(--muted); margin: 4px 4px 0 0; }
 
 /* ---------- Tooltip ---------- */
@@ -99,6 +110,8 @@ h2 { font-size: 17px; font-weight: 600; }
   background: #000; border: 1px solid var(--line); color: var(--text);
   padding: 8px 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; z-index: 10; max-width: 240px;
 }
+
+.tip .muted { color: var(--muted); }
 
 footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px 0 40px; }
 code { font-family: "JetBrains Mono", monospace; }

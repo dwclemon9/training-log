@@ -22,7 +22,10 @@
 
     <section class="card" id="weekly-card">
       <div class="card-head">
-        <h2>Weekly mileage</h2>
+        <div>
+          <h2>Weekly mileage</h2>
+          <p class="hint">Only the reps count as threshold or VO2+. Warm-up, floats and cool-down count as easy.</p>
+        </div>
         <div class="legend">
           <span><i class="dot easy"></i>Easy</span>
           <span><i class="dot threshold"></i>Threshold</span>
@@ -44,7 +47,7 @@
       <section class="card" id="reps-card">
         <div class="card-head">
           <h2>Threshold rep pace</h2>
-          <p class="hint">Each dot is one rep (min/mi)</p>
+          <p class="hint">Each dot is one rep (min/mi). Trail and grass reps are adjusted to track pace.</p>
         </div>
         <div class="chart" id="reps"></div>
       </section>
@@ -64,7 +67,7 @@
     </section>
   </main>
 
-  <footer>Built by hand · data in <code>data.js</code></footer>
+  <footer>Data in <code>data.js</code> · logging rules in <code>CLAUDE.md</code></footer>
 
   <div class="tip" id="tip"></div>
   <script src="data.js"></script>
