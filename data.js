@@ -48,6 +48,7 @@ window.RUNS = [
   {"id": "2026-12-16-2", "date": "2026-12-16", "session": "PM", "type": "easy", "miles": 7, "notes": "With Liam"},
   {"id": "2026-12-17-1", "date": "2026-12-17", "session": "AM", "type": "easy", "miles": 7},
   {"id": "2026-12-17-2", "date": "2026-12-17", "session": "PM", "type": "easy", "miles": 7, "notes": "With Liam. Drills", "strides": "3 in spikes", "speed": "4 × 30m max velocity fly"},
+  {"id": "2026-12-18-1", "date": "2026-12-18", "type": "vo2", "miles": 6.2, "surface": "track", "notes": "3 × 400 @ 65 on 1:15, 4 × 300 @ 46.5 and 4 × 300 @ 45.5 on 2:00. 2 up, 2 down"},
 ];
 
 // Workout reps. "run" is the id of the run they belong to.
@@ -136,4 +137,15 @@ window.REPS = [
   {"run": "2026-12-15-2", "rep": 4, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time"},
   {"run": "2026-12-15-2", "rep": 5, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time"},
   {"run": "2026-12-15-2", "rep": 6, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time"},
+  {"run": "2026-12-18-1", "rep": 1, "type": "vo2", "distance_m": 400, "time_s": 65, "recovery": "1:15"},
+  {"run": "2026-12-18-1", "rep": 2, "type": "vo2", "distance_m": 400, "time_s": 65, "recovery": "1:15"},
+  {"run": "2026-12-18-1", "rep": 3, "type": "vo2", "distance_m": 400, "time_s": 65},
+  {"run": "2026-12-18-1", "rep": 4, "type": "vo2", "distance_m": 300, "time_s": 46.5, "recovery": "2:00"},
+  {"run": "2026-12-18-1", "rep": 5, "type": "vo2", "distance_m": 300, "time_s": 46.5, "recovery": "2:00"},
+  {"run": "2026-12-18-1", "rep": 6, "type": "vo2", "distance_m": 300, "time_s": 46.5, "recovery": "2:00"},
+  {"run": "2026-12-18-1", "rep": 7, "type": "vo2", "distance_m": 300, "time_s": 46.5},
+  {"run": "2026-12-18-1", "rep": 8, "type": "vo2", "distance_m": 300, "time_s": 45.5, "recovery": "2:00"},
+  {"run": "2026-12-18-1", "rep": 9, "type": "vo2", "distance_m": 300, "time_s": 45.5, "recovery": "2:00"},
+  {"run": "2026-12-18-1", "rep": 10, "type": "vo2", "distance_m": 300, "time_s": 45.5, "recovery": "2:00"},
+  {"run": "2026-12-18-1", "rep": 11, "type": "vo2", "distance_m": 300, "time_s": 45.5},
 ];
