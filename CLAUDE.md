@@ -8,7 +8,8 @@ keep working when `index.html` is opened straight from disk.
 |---|---|
 | `data.js` | All runs (`RUNS`) and workout reps (`REPS`), one entry per line |
 | `app.js` | Draws the stat cards, weekly chart, calendar and run log |
-| `index.html`, `style.css` | Layout and look. Colors are the variables at the top of `style.css` |
+| `index.html`, `style.css` | Layout and look (glowing HUD style). Colors are the variables at the top of `style.css` |
+| `water.js` | The moving-water background, drawn on a canvas behind the page |
 | `tools/check.js` | Validates the data and prints weekly totals: `node tools/check.js` |
 
 ## Logging runs

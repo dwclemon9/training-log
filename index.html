@@ -5,17 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Training Log — Daniel Cortese</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
   <!-- ?v=time makes browsers fetch the newest files instead of a cached copy after an update -->
   <script>document.write('<link rel="stylesheet" href="style.css?v=' + Date.now() + '">');</script>
   <noscript><link rel="stylesheet" href="style.css"></noscript>
 </head>
 <body>
+  <!-- Moving water background (water.js). The static gradient shows if scripts are off. -->
+  <canvas id="water" aria-hidden="true"></canvas>
+  <div class="hud-overlay" aria-hidden="true"></div>
+
   <header class="hero">
     <div class="hero-inner">
-      <p class="eyebrow">Winter block · 2026–27</p>
-      <h1>Training Log</h1>
-      <p class="sub">Daniel Cortese · 1500m / Mile · Road to sub-4</p>
+      <div class="hero-text">
+        <p class="eyebrow"><span class="pulse"></span>Winter block · 2026–27</p>
+        <h1>Training Log</h1>
+        <p class="sub">Daniel Cortese · 1500m / Mile · Road to sub-4</p>
+      </div>
+      <svg class="reactor" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="r1" cx="100" cy="100" r="92" />
+        <circle class="r2" cx="100" cy="100" r="78" />
+        <circle class="r3" cx="100" cy="100" r="62" />
+        <circle class="r4" cx="100" cy="100" r="44" />
+        <circle class="core" cx="100" cy="100" r="22" />
+        <text x="100" y="106" text-anchor="middle">4:00</text>
+      </svg>
     </div>
   </header>
 
@@ -64,7 +78,7 @@
   <div class="tip" id="tip"></div>
   <script>
     (function (v) {
-      document.write(`<script src="data.js?v=${v}"><\/script><script src="app.js?v=${v}"><\/script>`);
+      document.write(`<script src="data.js?v=${v}"><\/script><script src="app.js?v=${v}"><\/script><script src="water.js?v=${v}"><\/script>`);
     })(Date.now());
   </script>
 </body>

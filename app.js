@@ -199,7 +199,8 @@ function drawCalendar() {
       cell.className = 'day';
       if (d && d.miles > 0) {
         const a = 0.18 + 0.82 * (d.miles / maxDay);
-        cell.style.background = `rgba(91,141,239,${a})`;
+        cell.style.background = `rgba(${css('--easy-rgb')},${a})`;
+        cell.style.boxShadow = `0 0 ${Math.round(10 * a)}px rgba(${css('--easy-rgb')},${a * .6})`;
       }
       if (d) {
         if (d.types.has('vo2')) cell.classList.add('v');
