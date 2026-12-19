@@ -1,5 +1,5 @@
 // ===== The tile field =====
-// Glass tiles float on the water around the weekly mileage chart, loosely placed and gently drifting,
+// Glass tiles float on a navy field around the weekly mileage chart, loosely placed and gently drifting,
 // joined to the chart by thin threads. On a computer the camera drifts toward wherever the mouse points
 // (360°, with a calm circle in the middle) and the corner mini-map travels on hover. On a phone the tiles stack.
 // Needs app.js (data, weeks, STATS, splitsOf) and blackjack.js.
@@ -203,7 +203,7 @@
   let stacked = null;
   function layout() {
     const s = stackMode();
-    if (!s) zt = focused ? focusZoom(focused) : baseZoom();
+    if (!s) zt = focused ? focusZoom(focused) : viewZoom();
     if (s === stacked) { drawWeekly(); return; }
     stacked = s;
     document.body.classList.toggle('stack', s);
@@ -226,8 +226,11 @@
   // Base zoom makes the mileage chart fill most of the screen; resting on a tile zooms in further to focus it.
   const baseZoom = () => Math.min(Math.max(Math.min(innerWidth * 0.8 / T.chart.w, innerHeight * 0.78 / T.chart.h), 0.6), 2.4);
   const focusZoom = t => Math.min(innerWidth * 0.8 / t.w, innerHeight * 0.78 / t.h, 3);
-  let zc = baseZoom(), zt = zc;
+  // uz is your own zoom (Ctrl + scroll wheel, or + and -), on top of the base zoom
+  let uz = 1, zc = baseZoom(), zt = zc, zEase = 0.09, anchor = null, zoomedAt = 0;
   const zoom = () => zc;
+  const viewZoom = () => Math.min(Math.max(baseZoom() * uz, 0.3), 4);
+  const vel = { x: 0, y: 0 };   // drift keeps a little momentum so it glides in and out
   const cam = { x: 0, y: 0, tx: null, ty: null };
   let mouse = null, overTile = null, overUI = false, focused = null, dwell = 0, lastMoveAt = 0, speed = 0;
   function setFocus(t) {
@@ -236,7 +239,16 @@
     focused = t;
     document.body.classList.toggle('focusing', !!t);
     if (t) { t.el.classList.add('focused'); zt = focusZoom(t); cam.tx = t.x; cam.ty = t.y; }
-    else zt = baseZoom();
+    else zt = viewZoom();
+    zEase = 0.09; anchor = null;
+  }
+  // zoom in or out around a point on screen (the pointer), keeping that spot under it
+  function zoomBy(f, at) {
+    if (focused) { focused.el.classList.remove('focused'); focused = null; document.body.classList.remove('focusing'); uz = zc / baseZoom(); }
+    uz = Math.min(Math.max(uz * f, 0.3 / baseZoom()), 4 / baseZoom());
+    zt = viewZoom(); zEase = 0.22; zoomedAt = performance.now();
+    anchor = at || { x: innerWidth / 2, y: innerHeight / 2 };
+    cam.tx = cam.ty = null;
   }
   function clampCam() {
     const z = zoom(), hw = innerWidth / 2 / z, hh = innerHeight / 2 / z;
@@ -272,11 +284,22 @@
       if ((up && sc.scrollTop > 0) || (!up && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1)) return;
     }
     e.preventDefault();
+    // Ctrl (or ⌘, or a trackpad pinch) + wheel zooms toward the pointer
+    if (e.ctrlKey || e.metaKey) {
+      const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      zoomBy(Math.exp(-Math.max(Math.min(d, 120), -120) * 0.0035), { x: e.clientX, y: e.clientY });
+      return;
+    }
     cam.tx = cam.ty = null;
-    cam.x += (e.shiftKey ? e.deltaY : e.deltaX) / zoom();
-    cam.y += (e.shiftKey ? 0 : e.deltaY) / zoom();
+    const k = (e.deltaMode === 1 ? 33 : 1) * 1.6 / zoom();
+    cam.x += (e.shiftKey ? e.deltaY : e.deltaX) * k;
+    cam.y += (e.shiftKey ? 0 : e.deltaY) * k;
   }, { passive: false });
   addEventListener('keydown', e => {
+    if (stacked || e.target.closest && e.target.closest('input, textarea')) return;
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomBy(1.25); return; }
+    if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(0.8); return; }
+    if (e.key === '0') { e.preventDefault(); zoomBy(1 / uz); return; }
     const k = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     if (!k || stacked) return;
     e.preventDefault();
@@ -290,12 +313,12 @@
 
   // 360° drift: the calm circle in the middle doesn't move; past it, speed builds toward the edges and corners.
   // Over a tile the calm circle is wider, so you can read and click without sliding away.
-  const MAXV = 12;
+  const MAXV = 26;
   function driftVec(p, calm) {
     const dx = (p.x - innerWidth / 2) / (innerWidth / 2), dy = (p.y - innerHeight / 2) / (innerHeight / 2);
     const m = Math.min(Math.hypot(dx, dy), 1.15);
     if (m <= calm) return { x: 0, y: 0, m: 0 };
-    const k = Math.pow((m - calm) / (1.15 - calm), 1.6) / m;
+    const k = Math.pow((m - calm) / (1.15 - calm), 1.35) / m;
     return { x: dx * k, y: dy * k, m: (m - calm) / (1.15 - calm) };
   }
 
@@ -333,18 +356,31 @@
     const t = now / 1000, z = zoom();
 
     // rest on a tile for a moment (pointer slow) and it comes forward
-    if (fine && overTile && !focused && !overUI && now - dwell > 550 && speed < 0.25) {
+    if (fine && overTile && !focused && !overUI && uz < 1.05 && now - zoomedAt > 1500 && now - dwell > 550 && speed < 0.25) {
       const t0 = TILES.find(x => x.el === overTile);
       // focus when it would change something: a different zoom, or the tile sits off-centre
       const sx = t0 ? (t0.x - cam.x) * zc : 0, sy = t0 ? (t0.y - cam.y) * zc : 0;
       if (t0 && (Math.abs(focusZoom(t0) / zc - 1) > 0.06 || Math.abs(sx) > innerWidth * 0.12 || Math.abs(sy) > innerHeight * 0.12)) setFocus(t0);
     }
-    zc += (zt - zc) * Math.min(1, 0.06 * dt);
+    const zPrev = zc;
+    zc += (zt - zc) * Math.min(1, zEase * dt);
+    if (Math.abs(zt - zc) < 0.0005) zc = zt;
+    if (anchor) {
+      // keep the point under the pointer still while zooming
+      const ax = anchor.x - innerWidth / 2, ay = anchor.y - innerHeight / 2;
+      cam.x += ax / zPrev - ax / zc; cam.y += ay / zPrev - ay / zc;
+      if (zc === zt) anchor = null;
+    }
     speed *= Math.pow(0.9, dt);   // pointer speed fades while it rests
-    const dv = fine && mouse && !overUI && !focused ? driftVec(mouse, overTile ? 0.72 : 0.38) : { x: 0, y: 0, m: 0 };
-    if (dv.m) { cam.tx = cam.ty = null; cam.x += dv.x * MAXV * dt / z; cam.y += dv.y * MAXV * dt / z; }
-    if (cam.tx != null) { cam.x += (cam.tx - cam.x) * Math.min(1, 0.07 * dt); if (Math.abs(cam.tx - cam.x) < .5) cam.tx = null; }
-    if (cam.ty != null) { cam.y += (cam.ty - cam.y) * Math.min(1, 0.07 * dt); if (Math.abs(cam.ty - cam.y) < .5) cam.ty = null; }
+    const dv = fine && mouse && !overUI && !focused && !anchor ? driftVec(mouse, overTile ? 0.62 : 0.3) : { x: 0, y: 0, m: 0 };
+    // velocity eases toward where the pointer says, so the view glides rather than snaps
+    const ease = Math.min(1, (dv.m ? 0.1 : 0.07) * dt);
+    vel.x += (dv.x * MAXV / z - vel.x) * ease;
+    vel.y += (dv.y * MAXV / z - vel.y) * ease;
+    if (dv.m) cam.tx = cam.ty = null;
+    if (Math.abs(vel.x) + Math.abs(vel.y) > 0.01) { cam.x += vel.x * dt; cam.y += vel.y * dt; }
+    if (cam.tx != null) { cam.x += (cam.tx - cam.x) * Math.min(1, 0.12 * dt); if (Math.abs(cam.tx - cam.x) < .5) cam.tx = null; }
+    if (cam.ty != null) { cam.y += (cam.ty - cam.y) * Math.min(1, 0.12 * dt); if (Math.abs(cam.ty - cam.y) < .5) cam.ty = null; }
     clampCam();
     const px = mouse && fine ? (mouse.x / innerWidth - 0.5) * -12 : 0, py = mouse && fine ? (mouse.y / innerHeight - 0.5) * -9 : 0;
     plane.style.transform = `translate(${(innerWidth / 2 - cam.x * z + px).toFixed(1)}px,${(innerHeight / 2 - cam.y * z + py).toFixed(1)}px) scale(${z})`;
@@ -370,7 +406,10 @@
       }
       tl.tx += (wantX - tl.tx) * Math.min(1, 0.12 * dt);
       tl.ty += (wantY - tl.ty) * Math.min(1, 0.12 * dt);
-      tl.el.style.transform = `translate(${(tl.cx - tl.w / 2).toFixed(1)}px,${(tl.cy - tl.h / 2).toFixed(1)}px) perspective(1400px) rotate(${r.toFixed(2)}deg) rotateX(${tl.tx.toFixed(2)}deg) rotateY(${tl.ty.toFixed(2)}deg)${hot ? ' scale(1.02)' : ''}`;
+      // a focused tile sits flat (2D only), so the browser draws its text and cards at full sharpness
+      tl.el.style.transform = focused === tl && zc === zt
+        ? `translate(${Math.round(tl.cx - tl.w / 2)}px,${Math.round(tl.cy - tl.h / 2)}px)`
+        : `translate(${(tl.cx - tl.w / 2).toFixed(1)}px,${(tl.cy - tl.h / 2).toFixed(1)}px) perspective(1400px) rotate(${r.toFixed(2)}deg) rotateX(${tl.tx.toFixed(2)}deg) rotateY(${tl.ty.toFixed(2)}deg)${hot ? ' scale(1.02)' : ''}`;
     }
     // threads from the chart to every tile
     const c = T.chart;

@@ -11,11 +11,7 @@
   <noscript><link rel="stylesheet" href="style.css"></noscript>
 </head>
 <body>
-  <!-- Background: real underwater footage, "Underwater Ocean View with Sunlight Rays" by Jun Ho Lee on Pexels (free to use). -->
-  <div class="bg" aria-hidden="true">
-    <video id="water" autoplay muted loop playsinline preload="auto"></video>
-    <div class="bg-shade"></div>
-  </div>
+  <div class="bg" aria-hidden="true"></div>
 
   <!-- One big plane of floating tiles around the weekly mileage chart. web.js builds it. -->
   <div class="viewport" id="viewport">
@@ -26,17 +22,16 @@
 
   <div class="hud">
     <div class="title">Training Log <span>Daniel Cortese</span></div>
-    <p class="hint-hud" id="hint">Point anywhere to drift that way</p>
+    <p class="hint-hud" id="hint">Point anywhere to drift that way · Ctrl + scroll to zoom</p>
     <div class="mini" id="mini" title="Map: hover to travel"></div>
     <div class="compass" id="compass" aria-hidden="true"><svg viewBox="0 0 60 60"><path d="M40 22 L50 30 L40 38"/></svg></div>
-    <div class="credit">Video: <a href="https://www.pexels.com/video/underwater-ocean-view-with-sunlight-rays-32790667/">Jun Ho Lee / Pexels</a></div>
   </div>
 
   <div class="tip" id="tip"></div>
   <noscript><p class="noscript">This log needs JavaScript to draw.</p></noscript>
   <script>
     (function (v) {
-      document.write(`<script src="data.js?v=${v}"><\/script><script src="app.js?v=${v}"><\/script><script src="blackjack.js?v=${v}"><\/script><script src="web.js?v=${v}"><\/script><script src="water.js?v=${v}"><\/script>`);
+      document.write(`<script src="data.js?v=${v}"><\/script><script src="app.js?v=${v}"><\/script><script src="blackjack.js?v=${v}"><\/script><script src="web.js?v=${v}"><\/script>`);
     })(Date.now());
   </script>
 </body>

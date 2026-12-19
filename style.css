@@ -1,6 +1,6 @@
 /* ---------- Colors: change these to restyle the whole site ---------- */
 :root {
-  --bg: #020b14;
+  --bg: #0b1d3a;   /* navy */
   --glass: rgba(6, 20, 34, .55);
   --line: rgba(160, 225, 255, .14);
   --line-strong: rgba(120, 220, 255, .4);
@@ -19,7 +19,7 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-html { background: var(--bg); }   /* not on body: it would cover the video */
+html { background: var(--bg); }
 body {
   color: var(--text); font-family: var(--serif); font-feature-settings: "lnum" 1;
   -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
@@ -27,23 +27,12 @@ body {
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-/* ---------- Background: underwater video, dimmed ---------- */
+/* ---------- Background: plain navy with a soft glow ---------- */
 .bg {
   position: fixed; inset: 0; z-index: -1; overflow: hidden;
-  background: radial-gradient(ellipse at 60% 0%, #0b3a5c 0%, #04182b 50%, var(--bg) 100%);
-}
-#water {
-  position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; object-fit: cover;
-  opacity: 0; transition: opacity 1.6s ease;
-  filter: hue-rotate(-20deg) saturate(1.15) brightness(.62) contrast(1.1);
-  transform: translate3d(calc(var(--mx, 0) * 16px), calc(var(--my, 0) * 16px), 0);
-}
-.video-on #water { opacity: 1; }
-.bg-shade {
-  position: absolute; inset: 0;
   background:
-    radial-gradient(ellipse 120% 90% at 50% 15%, rgba(2, 11, 20, .05) 0%, rgba(2, 11, 20, .4) 70%, rgba(2, 11, 20, .7) 100%),
-    linear-gradient(180deg, rgba(2, 11, 20, .15) 0%, rgba(2, 11, 20, .35) 50%, rgba(2, 11, 20, .55) 100%);
+    radial-gradient(ellipse 90% 70% at 50% 35%, #173a6b 0%, rgba(23, 58, 107, 0) 70%),
+    linear-gradient(180deg, #0f2648 0%, #0b1d3a 55%, #081530 100%);
 }
 
 /* ---------- The plane ---------- */
@@ -228,13 +217,11 @@ body.stack, .stack html { overflow: auto; height: auto; }
 .mini .m-view { fill: rgba(var(--accent-rgb), .08); stroke: rgba(var(--accent-rgb), .7); stroke-width: 1; }
 .compass { left: 0; top: 0; width: 60px; height: 60px; margin: -30px 0 0 -30px; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 25; }
 .compass path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--accent)); }
-.credit { bottom: 14px; left: 22px; font-size: 12px; color: var(--muted); opacity: .7; }
 .noscript { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 760px) {
   .title { position: absolute !important; top: 22px; left: 18px; }
-  .credit { position: absolute !important; top: 26px; bottom: auto; left: auto; right: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

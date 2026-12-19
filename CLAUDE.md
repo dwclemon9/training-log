@@ -8,10 +8,9 @@ keep working when `index.html` is opened straight from disk.
 |---|---|
 | `data.js` | All runs (`RUNS`) and workout reps (`REPS`), one entry per line |
 | `app.js` | Works out weeks, miles by zone, stats and splits from the data |
-| `web.js` | Draws the page: glass tiles floating on one big plane (after Daniel's sketch): weekly mileage chart in the middle, stat tiles, A-10 countdown, calendar, run log and blackjack, joined by threads. Base zoom makes the chart fill most of the screen. On a computer the camera drifts toward wherever the mouse points (360°); resting on a tile focuses it (zooms to fit, others dim; leave the tile or press Esc to let go); tiles tilt and light up toward the pointer; the corner mini-map travels on hover. Under 760 px wide the tiles stack |
+| `web.js` | Draws the page: glass tiles floating on one big plane (after Daniel's sketch): weekly mileage chart in the middle, stat tiles, A-10 countdown, calendar, run log and blackjack, joined by threads. Base zoom makes the chart fill most of the screen. On a computer the camera glides toward wherever the mouse points (360°, with momentum); Ctrl + scroll wheel (or + / - / 0) zooms around the pointer; resting on a tile focuses it (zooms to fit, others dim; leave the tile or press Esc to let go); tiles tilt and light up toward the pointer; the corner mini-map travels on hover. Under 760 px wide the tiles stack |
 | `blackjack.js` | Blackjack you play against the dealer bot (chips, Deal, Hit/Stand/Double/Split, an Auto box that lets the strategy bot play). Six decks, S17, 3:2. The bank and record save in the browser's localStorage |
-| `index.html`, `style.css` | Layout and look (glass on dark water). Colors are the variables at the top of `style.css` |
-| `water.js` | The background video: underwater footage by Jun Ho Lee on Pexels, credited on the page |
+| `index.html`, `style.css` | Layout and look (glass on a navy background). Colors are the variables at the top of `style.css` |
 | `tools/check.js` | Validates the data and prints weekly totals: `node tools/check.js` |
 
 ## Logging runs
