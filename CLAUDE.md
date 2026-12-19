@@ -7,7 +7,7 @@ keep working when `index.html` is opened straight from disk.
 | File | What it is |
 |---|---|
 | `data.js` | All runs (`RUNS`) and workout reps (`REPS`), one entry per line |
-| `app.js` | Draws the stat cards, weekly chart, calendar, rep-pace chart and run log |
+| `app.js` | Draws the stat cards, weekly chart, calendar and run log |
 | `index.html`, `style.css` | Layout and look. Colors are the variables at the top of `style.css` |
 | `tools/check.js` | Validates the data and prints weekly totals: `node tools/check.js` |
 
@@ -70,7 +70,7 @@ Threshold and VO2+ runs get one `REPS` line per rep:
 - Treadmill pace and speed: 12 mph = 5:00/mi, and 12 mph is the top speed of his home treadmill.
 - Miles for a workout = warm-up + reps + any jogged recoveries + cool-down. Standing treadmill rests add nothing.
   Example: 2 up, 5 × 4:00 at about 5:07, 2 down = 2 + 3.9 + 2 = 7.9 mi.
-- Pace in the rep chart is track-equivalent. Trail paces are divided by 1.05 and grass by 1.04
+- Split averages also show a track-equivalent pace. Trail paces are divided by 1.05 and grass by 1.04
   (`SURFACE_FACTOR` in `app.js`).
 - Weekly chart: only rep distance counts as threshold or VO2+. The rest of the run counts as easy.
 

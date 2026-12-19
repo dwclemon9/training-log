@@ -215,57 +215,6 @@ function drawCalendar() {
   box.firstChild.appendChild(cal);
 }
 
-// ---------- threshold rep pace (track-equivalent) ----------
-function drawReps() {
-  const box = document.getElementById('reps');
-  box.innerHTML = '';
-  const reps = REPS_ALL.filter(p => !p.exclude && p.type === 'threshold' && p.distance_m && p.time_s && RUN_BY_ID[p.run])
-    .map(p => {
-      const run = RUN_BY_ID[p.run], f = factorOf(run);
-      return { ...p, date: run.date, raw: perMile(p), spm: perMile(p) / f, adjusted: f !== 1, surface: run.surface };
-    });
-  if (!reps.length) { box.textContent = 'No reps yet.'; return; }
-  const W = Math.max(box.clientWidth, 300), H = 260, m = { t: 14, r: 10, b: 28, l: 44 };
-  const svg = el('svg', { viewBox: `0 0 ${W} ${H}` }, box);
-  const dates = reps.map(r => parse(r.date));
-  const t0 = new Date(Math.min(...dates) - 2 * 864e5), t1 = new Date(Math.max(+lastRun, ...dates) + 2 * 864e5);
-  const lo = Math.floor(Math.min(...reps.map(r => r.spm)) / 10) * 10;
-  const hi = Math.ceil(Math.max(...reps.map(r => r.spm)) / 10) * 10;
-  const x = d => m.l + ((parse(d) - t0) / (t1 - t0)) * (W - m.l - m.r);
-  const y = s => m.t + ((s - lo) / Math.max(hi - lo, 10)) * (H - m.t - m.b); // faster = higher
-
-  const g = el('g', { class: 'grid axis' }, svg);
-  for (let s = lo; s <= hi; s += 10) {
-    el('line', { x1: m.l, x2: W - m.r, y1: y(s), y2: y(s) }, g);
-    el('text', { x: m.l - 8, y: y(s) + 4, 'text-anchor': 'end' }, g).textContent = pace(s);
-  }
-  const every = W < 420 ? 2 : 1;
-  dataWeeks.forEach((w, i) => {
-    if (w.start < t0 || i % every) return;
-    el('text', { x: x(iso(w.start)), y: H - 8, 'text-anchor': 'middle' }, g).textContent = short(w.start);
-  });
-
-  // session averages as a line
-  const sessions = {};
-  reps.forEach(r => (sessions[r.run] = sessions[r.run] || []).push(r));
-  const avgs = Object.values(sessions).map(s => ({ date: s[0].date, spm: s.reduce((a, r) => a + r.spm, 0) / s.length }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-  el('path', {
-    d: avgs.map((a, i) => `${i ? 'L' : 'M'}${x(a.date)},${y(a.spm)}`).join(''),
-    fill: 'none', stroke: COLOR.threshold, 'stroke-width': 2, 'stroke-opacity': .5,
-  }, svg);
-
-  reps.forEach((r, i) => {
-    const jitter = ((r.rep || i) % 5 - 2) * 2.2;
-    const adj = r.adjusted ? `<br>${pace(r.raw)}/mi on ${r.surface} → ${pace(r.spm)} track-equivalent` : '';
-    el('circle', {
-      cx: x(r.date) + jitter, cy: y(r.spm), r: 4.5, fill: COLOR.threshold, 'fill-opacity': .85,
-      stroke: css('--card'), 'stroke-width': 1,
-      'data-tip': `<b>${short(parse(r.date))}</b> · rep ${r.rep}<br>${pace(r.spm)}/mi (${Math.round(r.distance_m)} m in ${clock(r.time_s)})${adj}`,
-    }, svg);
-  });
-}
-
 // ---------- run log ----------
 // Splits: timed reps show pace per mile; distance reps show the rep time.
 function splitsOf(run) {
@@ -326,7 +275,7 @@ document.getElementById('filters').addEventListener('click', e => {
 });
 
 // ---------- go ----------
-function drawAll() { drawWeekly(); drawCalendar(); drawReps(); drawLog(); }
+function drawAll() { drawWeekly(); drawCalendar(); drawLog(); }
 drawAll();
 let rt;
-window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawWeekly(); drawReps(); }, 150); });
+window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawWeekly(); }, 150); });
