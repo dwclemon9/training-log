@@ -7,7 +7,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <!-- ?v=time makes browsers fetch the newest files instead of a cached copy after an update -->
-  <script>document.documentElement.classList.add('explore');</script>
   <script>document.write('<link rel="stylesheet" href="style.css?v=' + Date.now() + '">');</script>
   <noscript><link rel="stylesheet" href="style.css"></noscript>
 </head>
@@ -18,93 +17,31 @@
     <div class="bg-shade"></div>
   </div>
 
-  <!-- The dashboard is a 2 × 2 map of scenes. explore.js moves the camera between them;
-       without JavaScript the scenes simply stack. -->
-  <div class="camera" id="camera">
-    <div class="world" id="world">
-
-      <section class="scene" id="overview" data-x="0" data-y="0" data-name="Overview">
-        <div class="scene-inner scroll">
-          <header class="hero">
-            <div class="hero-text">
-              <p class="eyebrow"><span class="pulse"></span>Winter block · 2026–27</p>
-              <h1>Training <b>Log</b></h1>
-              <p class="sub">Daniel Cortese <i>/</i> 1500m · Mile <i>/</i> Road to sub-4</p>
-            </div>
-            <svg class="reactor" viewBox="0 0 200 200" aria-hidden="true">
-              <circle class="r1" cx="100" cy="100" r="94" />
-              <circle class="r2" cx="100" cy="100" r="80" />
-              <circle class="r3" cx="100" cy="100" r="66" />
-              <circle class="core" cx="100" cy="100" r="50" />
-              <text class="t1" x="100" y="98" text-anchor="middle">4:00</text>
-              <text class="t2" x="100" y="118" text-anchor="middle">TARGET</text>
-            </svg>
-          </header>
-          <section class="stats" id="stats"></section>
-          <p class="explore-hint"><span class="mouse"></span>Scroll, swipe or move to an edge to explore</p>
-        </div>
-      </section>
-
-      <section class="scene" id="mileage" data-x="1" data-y="0" data-name="Weekly mileage">
-        <div class="scene-inner scroll">
-          <section class="card" id="weekly-card">
-            <div class="card-head">
-              <div>
-                <h2>Weekly mileage</h2>
-                <p class="hint">Only the reps count as threshold or VO2+. Warm-up, floats and cool-down count as easy.</p>
-              </div>
-              <div class="legend">
-                <span><i class="dot easy"></i>Easy</span>
-                <span><i class="dot threshold"></i>Threshold</span>
-                <span><i class="dot vo2"></i>VO2+</span>
-              </div>
-            </div>
-            <div class="chart" id="weekly"></div>
-          </section>
-        </div>
-      </section>
-
-      <section class="scene" id="days" data-x="1" data-y="1" data-name="Every day">
-        <div class="scene-inner scroll">
-          <section class="card" id="cal-card">
-            <div class="card-head">
-              <h2>Every day</h2>
-              <p class="hint">Darker = more miles · ring = workout</p>
-            </div>
-            <div id="calendar"></div>
-          </section>
-        </div>
-      </section>
-
-      <section class="scene" id="log-scene" data-x="0" data-y="1" data-name="Run log">
-        <div class="scene-inner scroll">
-          <section class="card" id="log-card">
-            <div class="card-head">
-              <h2>Run log</h2>
-              <div class="filters" id="filters">
-                <button data-f="all" class="on">All</button>
-                <button data-f="easy">Easy</button>
-                <button data-f="threshold">Threshold</button>
-                <button data-f="vo2">VO2+</button>
-              </div>
-            </div>
-            <div class="log" id="log"></div>
-          </section>
-          <footer>Data in <code>data.js</code> · logging rules in <code>CLAUDE.md</code><br>
-            Background video by <a href="https://www.pexels.com/video/underwater-ocean-view-with-sunlight-rays-32790667/">Jun Ho Lee on Pexels</a></footer>
-        </div>
-      </section>
-
+  <!-- One big plane: the stats hub, then a vine of weeks to A-10, with every run as a leaf. web.js builds it. -->
+  <div class="viewport" id="viewport">
+    <div class="plane" id="plane">
+      <svg class="links" id="links" aria-hidden="true"></svg>
     </div>
   </div>
 
-  <!-- HUD chrome: scene title, edge portals and mini-map (filled in by explore.js) -->
-  <div class="hud" id="hud" aria-hidden="false"></div>
+  <div class="hud">
+    <div class="title">Training Log <span>Daniel Cortese</span></div>
+    <div class="legend" id="legend">
+      <span data-t="easy"><i class="k easy"></i>Easy</span>
+      <span data-t="threshold"><i class="k threshold"></i>Threshold</span>
+      <span data-t="vo2"><i class="k vo2"></i>VO2+</span>
+    </div>
+    <p class="hint" id="hint">Move toward an edge to drift · hover anything to open it</p>
+    <div class="scrub" id="scrub"></div>
+    <div class="credit">Video: <a href="https://www.pexels.com/video/underwater-ocean-view-with-sunlight-rays-32790667/">Jun Ho Lee / Pexels</a></div>
+  </div>
 
+  <div class="bloom" id="bloom"></div>
   <div class="tip" id="tip"></div>
+  <noscript><p class="noscript">This log needs JavaScript to draw.</p></noscript>
   <script>
     (function (v) {
-      document.write(`<script src="data.js?v=${v}"><\/script><script src="app.js?v=${v}"><\/script><script src="water.js?v=${v}"><\/script><script src="explore.js?v=${v}"><\/script>`);
+      document.write(`<script src="data.js?v=${v}"><\/script><script src="app.js?v=${v}"><\/script><script src="web.js?v=${v}"><\/script><script src="water.js?v=${v}"><\/script>`);
     })(Date.now());
   </script>
 </body>

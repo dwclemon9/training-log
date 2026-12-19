@@ -7,10 +7,10 @@ keep working when `index.html` is opened straight from disk.
 | File | What it is |
 |---|---|
 | `data.js` | All runs (`RUNS`) and workout reps (`REPS`), one entry per line |
-| `app.js` | Draws the stat cards, weekly chart, calendar and run log |
-| `index.html`, `style.css` | Layout and look (glass HUD style). Colors are the variables at the top of `style.css` |
-| `explore.js` | Explore mode: the page is a 2 × 2 map of scenes (Overview, Weekly mileage, Every day, Run log); scroll, swipe, arrow keys, edge portals and the mini-map move between them |
-| `water.js` | The background video: underwater footage by Jun Ho Lee on Pexels, credited in the footer |
+| `app.js` | Works out weeks, miles by zone, stats and splits from the data |
+| `web.js` | Draws the page: one big plane with a stats hub and a vine of weeks to A-10, each run a leaf off its week. The camera drifts toward the edge the mouse is near; hovering opens a card ("bloom") with the run's notes and splits; touch drags |
+| `index.html`, `style.css` | Layout and look (glass on dark water). Colors are the variables at the top of `style.css` |
+| `water.js` | The background video: underwater footage by Jun Ho Lee on Pexels, credited on the page |
 | `tools/check.js` | Validates the data and prints weekly totals: `node tools/check.js` |
 
 ## Logging runs
@@ -74,10 +74,11 @@ Threshold and VO2+ runs get one `REPS` line per rep:
   Example: 2 up, 5 × 4:00 at about 5:07, 2 down = 2 + 3.9 + 2 = 7.9 mi.
 - Split averages also show a track-equivalent pace. Trail paces are divided by 1.05 and grass by 1.04
   (`SURFACE_FACTOR` in `app.js`).
-- Weekly chart: only rep distance counts as threshold or VO2+. The rest of the run counts as easy.
+- Week rings: only rep distance counts as threshold or VO2+. The rest of the run counts as easy.
 
 ## Changing the site
 - Keep it vanilla JS, HTML and CSS with no dependencies, and keep data in `data.js` (a `fetch` of a JSON file breaks
   when the page is opened from disk).
-- The weekly chart runs through A-10 Indoor Championships week (`CHAMPS` in `app.js`: Feb 26–27, 2027).
+- The vine runs through A-10 Indoor Championships week (`CHAMPS` in `app.js`: Feb 26–27, 2027).
+- Don't add taglines (e.g. "Winter block", "4:00", "Road to sub-4"): Daniel asked for them gone.
 - After a change, open `index.html` (or screenshot it at desktop and phone widths) and check that nothing overlaps.
