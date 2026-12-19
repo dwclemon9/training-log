@@ -8,7 +8,7 @@ keep working when `index.html` is opened straight from disk.
 |---|---|
 | `data.js` | All runs (`RUNS`) and workout reps (`REPS`), one entry per line |
 | `app.js` | Works out weeks, miles by zone, stats and splits from the data |
-| `web.js` | Draws the page: one big plane with a stats hub and a vine of weeks to A-10, each run a leaf off its week. The camera drifts toward the edge the mouse is near; hovering opens a card ("bloom") with the run's notes and splits; touch drags |
+| `web.js` | Draws the page: one big plane with a stats hub in the middle and a vine of weeks spiralling out to A-10, each run a leaf off its week. The camera drifts toward wherever the mouse points (360°, calm circle in the middle); hovering a week centers it; hovering a run opens a card ("bloom") with its notes and splits; the corner mini-map travels on hover; touch drags |
 | `index.html`, `style.css` | Layout and look (glass on dark water). Colors are the variables at the top of `style.css` |
 | `water.js` | The background video: underwater footage by Jun Ho Lee on Pexels, credited on the page |
 | `tools/check.js` | Validates the data and prints weekly totals: `node tools/check.js` |

@@ -16,8 +16,22 @@
   const wd = d => d.toLocaleDateString('en-US', { weekday: 'short' });
 
   // ---------- layout (plane coordinates, px) ----------
-  const STEP = 560, X0 = 800, MID = 720, AMP = 80, PH = 1440;
-  const PW = X0 + (weeks.length - 1) * STEP + 460;
+  // The vine spirals out from the stats hub: an Archimedean spiral with 760 px between turns,
+  // and one week every 560 px along it. Weeks to A-10 lie on the outer arm.
+  const STEP = 560, R0 = 660, TURN = 760, MARGIN = 520;
+  const spiral = [];
+  {
+    const b = TURN / (2 * Math.PI);
+    let th = -0.35, len = 0, px = null, py = null;
+    while (spiral.length < weeks.length) {
+      const r = R0 + b * (th + 0.35), x = Math.cos(th) * r, y = Math.sin(th) * r;
+      if (px !== null) len += Math.hypot(x - px, y - py);
+      if (px === null || len >= STEP) { spiral.push([x, y]); len = 0; }
+      px = x; py = y; th += 0.002;
+    }
+  }
+  const ext = Math.max(...spiral.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))) + MARGIN;
+  const PW = 2 * ext, PH = 2 * ext, MID = ext;
   plane.style.width = PW + 'px';
   plane.style.height = PH + 'px';
   links.setAttribute('width', PW);
@@ -42,7 +56,7 @@
   }
 
   // ---------- hub: the stats ----------
-  const hub = addNode('hub', 300, MID, `
+  const hub = addNode('hub', MID, MID, `
     <div class="disc"><b>${Math.round(STATS.total)}</b><small>miles</small><i>${STATS.runs} runs since ${short(first)}</i></div>`,
     { kind: 'hub', amp: 3, tipText: `<b>${Math.round(STATS.total)} miles</b> in ${STATS.runs} runs since ${short(first)}` });
   const sats = [
@@ -61,7 +75,7 @@
 
   // ---------- weeks on the vine ----------
   const weekNodes = weeks.map((w, i) => {
-    const x = X0 + i * STEP, y = MID + AMP * Math.sin(i * 0.82 + 0.6);
+    const x = MID + spiral[i][0], y = MID + spiral[i][1];
     const future = !w.total;
     const champs = i === STATS.champsIdx;
     const now = i === thisIdx;
@@ -126,6 +140,13 @@
     return n;
   }).filter(Boolean);
 
+  // ---------- content bounds: the camera and the mini-map stay within what's drawn ----------
+  const PAD = 300;
+  const B = {
+    x0: Math.min(...nodes.map(n => n.x)) - PAD, x1: Math.max(...nodes.map(n => n.x)) + PAD,
+    y0: Math.min(...nodes.map(n => n.y)) - PAD, y1: Math.max(...nodes.map(n => n.y)) + PAD,
+  };
+
   // ---------- vine ----------
   const vinePast = svg('path', { class: 'vine past' });
   const vineGlow = svg('path', { class: 'vine glow' });
@@ -153,16 +174,17 @@
 
   // ---------- camera ----------
   const zoom = () => (innerWidth < 700 ? 0.78 : innerWidth < 1100 ? 0.9 : 1);
-  const cam = { x: hub.x + 260, y: MID, tx: null, ty: null };
+  const cam = { x: hub.x, y: hub.y, tx: null, ty: null };
   let mouse = null, hoverNode = null, overUI = false, dragging = null, lastMove = 0;
   const clampCam = () => {
     const z = zoom(), hw = innerWidth / 2 / z, hh = innerHeight / 2 / z;
-    cam.x = Math.min(Math.max(cam.x, Math.min(hw - 40, PW / 2)), Math.max(PW - hw + 40, PW / 2));
-    cam.y = Math.min(Math.max(cam.y, Math.min(hh - 60, PH / 2)), Math.max(PH - hh + 60, PH / 2));
+    const fit = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.min(Math.max(v, lo), hi));
+    cam.x = fit(cam.x, B.x0 + hw, B.x1 - hw);
+    cam.y = fit(cam.y, B.y0 + hh, B.y1 - hh);
   };
   // intro: start at the hub, then glide to this week
-  cam.tx = weekNodes[thisIdx].x - (innerWidth < 700 ? 0 : 120);
-  cam.ty = MID;
+  cam.tx = (hub.x + weekNodes[thisIdx].x) / 2 * (innerWidth < 700 ? 0 : 0.35) + weekNodes[thisIdx].x * (innerWidth < 700 ? 1 : 0.65);
+  cam.ty = (hub.y + weekNodes[thisIdx].y) / 2 * (innerWidth < 700 ? 0 : 0.35) + weekNodes[thisIdx].y * (innerWidth < 700 ? 1 : 0.65);
   let introUntil = performance.now() + 2600;
 
   // ---------- hover focus + bloom ----------
@@ -236,7 +258,7 @@
     hoverNode = el._node;
     openBloom(hoverNode);
     // hovering a week slides the vine so that week comes to the middle
-    if (hoverNode.kind === 'week' && !dragging) { cam.tx = hoverNode.x; cam.ty = null; }
+    if (hoverNode.kind === 'week' && !dragging) { cam.tx = hoverNode.x; cam.ty = hoverNode.y; }
   });
   plane.addEventListener('mouseout', e => {
     const el = e.target.closest('.node');
@@ -285,36 +307,42 @@
     if (e.target.closest('.bloom')) return;
     e.preventDefault();
     cam.tx = cam.ty = null; introUntil = 0;
-    cam.x += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / zoom();
+    cam.x += (e.shiftKey ? e.deltaY : e.deltaX) / zoom();
+    cam.y += (e.shiftKey ? 0 : e.deltaY) / zoom();
     document.body.classList.add('moved');
   }, { passive: false });
   addEventListener('keydown', e => {
     const k = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     if (!k) return;
     e.preventDefault();
-    cam.tx = cam.x + k[0] * STEP; cam.ty = cam.y + k[1] * 200;
+    cam.tx = cam.x + k[0] * 400; cam.ty = cam.y + k[1] * 400;
   });
 
-  // ---------- scrubber: a small map of the vine; hover it to travel ----------
-  const scrub = document.getElementById('scrub');
-  scrub.innerHTML = `<div class="track">${weekNodes.map((w, i) =>
-    `<i class="${w.el.classList.contains('champs') ? 'champs' : i <= thisIdx ? 'past' : ''}${i === thisIdx ? ' now' : ''}" style="left:${(w.x / PW * 100).toFixed(2)}%"></i>`).join('')}
-    <div class="win"></div></div>
-    <div class="ticks"><span>${short(first)}</span><span>Today</span><span>${CHAMPS.short}</span></div>`;
-  const scrubWin = scrub.querySelector('.win');
-  scrub.querySelector('.ticks span:nth-child(2)').style.left = (weekNodes[thisIdx].x / PW * 100) + '%';
-  scrub.addEventListener('mousemove', e => {
-    const b = scrub.querySelector('.track').getBoundingClientRect();
-    cam.tx = Math.min(Math.max((e.clientX - b.left) / b.width, 0), 1) * PW;
-    cam.ty = MID;
+  // ---------- mini-map: the whole spiral in a corner; hover it to travel there ----------
+  const mini = document.getElementById('mini');
+  const MS = 150, MSC = Math.max(B.x1 - B.x0, B.y1 - B.y0) / MS;
+  const OX = (MS - (B.x1 - B.x0) / MSC) / 2, OY = (MS - (B.y1 - B.y0) / MSC) / 2;
+  const mx = x => (OX + (x - B.x0) / MSC).toFixed(1), my = y => (OY + (y - B.y0) / MSC).toFixed(1);
+  const ms = v => (v / MSC).toFixed(1);
+  const miniPts = [hub, ...weekNodes].map(n => `${mx(n.x)},${my(n.y)}`);
+  mini.innerHTML = `<svg viewBox="0 0 ${MS} ${MS}" width="${MS}" height="${MS}">
+      <polyline class="m-past" points="${miniPts.slice(0, thisIdx + 2).join(' ')}"/>
+      <polyline class="m-future" points="${miniPts.slice(thisIdx + 1).join(' ')}"/>
+      <circle class="m-hub" cx="${mx(hub.x)}" cy="${my(hub.y)}" r="4"/>
+      ${weekNodes.map((w, i) => `<circle class="${i === STATS.champsIdx ? 'm-champs' : i === thisIdx ? 'm-now' : i < thisIdx ? 'm-week' : 'm-fut'}" cx="${mx(w.x)}" cy="${my(w.y)}" r="${i === STATS.champsIdx ? 4 : i === thisIdx ? 3.5 : 2.2}"/>`).join('')}
+      <rect class="m-view" rx="3"/>
+    </svg>`;
+  const miniView = mini.querySelector('.m-view');
+  const miniTo = e => {
+    const b = mini.querySelector('svg').getBoundingClientRect();
+    cam.tx = B.x0 + ((e.clientX - b.left) / b.width * MS - OX) * MSC;
+    cam.ty = B.y0 + ((e.clientY - b.top) / b.height * MS - OY) * MSC;
     introUntil = 0;
-  });
-  scrub.addEventListener('mouseenter', () => { overUI = true; });
-  scrub.addEventListener('mouseleave', () => { overUI = false; });
-  scrub.addEventListener('click', e => {
-    const b = scrub.querySelector('.track').getBoundingClientRect();
-    cam.tx = (e.clientX - b.left) / b.width * PW; cam.ty = MID;
-  });
+  };
+  mini.addEventListener('mousemove', miniTo);
+  mini.addEventListener('click', miniTo);
+  mini.addEventListener('mouseenter', () => { overUI = true; });
+  mini.addEventListener('mouseleave', () => { overUI = false; });
 
   // legend: hover a type to light up every run of that type
   document.querySelectorAll('#legend [data-t]').forEach(b => {
@@ -323,12 +351,15 @@
   });
 
   // ---------- frame loop ----------
-  const EDGE = 0.16, MAXV = 12;
-  function drift(p, size) {   // 0 in the middle, up to ±1 inside the edge band
-    const f = p / size;
-    if (f < EDGE) return -Math.pow(1 - f / EDGE, 2);
-    if (f > 1 - EDGE) return Math.pow((f - 1 + EDGE) / EDGE, 2);
-    return 0;
+  // 360° drift: the view moves toward wherever the pointer is, in any direction.
+  // Inside the calm circle in the middle nothing moves; past it the speed builds toward the edges and corners.
+  const CALM = 0.42, MAXV = 13;
+  function driftVec(p) {
+    const dx = (p.x - innerWidth / 2) / (innerWidth / 2), dy = (p.y - innerHeight / 2) / (innerHeight / 2);
+    const m = Math.min(Math.hypot(dx, dy), 1.15);
+    if (m <= CALM) return { x: 0, y: 0, m: 0 };
+    const k = Math.pow((m - CALM) / (1.15 - CALM), 1.6) / m;
+    return { x: dx * k, y: dy * k, m: (m - CALM) / (1.15 - CALM) };
   }
   let lastT = performance.now();
   function frame(now) {
@@ -339,9 +370,10 @@
 
     // camera
     if (introUntil && now >= introUntil) introUntil = 0;
-    const vx = fine && mouse ? drift(mouse.x, innerWidth) : 0, vy = fine && mouse ? drift(mouse.y, innerHeight) * 0.7 : 0;
-    // hovering something holds the camera still, except right at the edge, where drifting wins
-    const deep = Math.max(Math.abs(vx), Math.abs(vy / 0.7)) > 0.3;
+    const dv = fine && mouse ? driftVec(mouse) : { x: 0, y: 0, m: 0 };
+    const vx = dv.x, vy = dv.y;
+    // hovering something holds the camera still, except out near the edges, where drifting wins
+    const deep = dv.m > 0.55;
     const resting = (hoverNode && !deep) || overUI || dragging;
     if (fine && mouse && !resting && now >= introUntil) {
       if (vx || vy) {
@@ -383,12 +415,17 @@
     leaves.forEach((l, i) => l.link.setAttribute('d', filament(l.parent, l, (i % 2 ? 0.18 : -0.18))));
 
     placeBloom();
-    // scrubber window
-    const vw = innerWidth / z;
-    scrubWin.style.left = ((cam.x - vw / 2) / PW * 100).toFixed(2) + '%';
-    scrubWin.style.width = (vw / PW * 100).toFixed(2) + '%';
+    // mini-map view box
+    const vw = innerWidth / z, vh = innerHeight / z;
+    miniView.setAttribute('x', mx(cam.x - vw / 2)); miniView.setAttribute('y', my(cam.y - vh / 2));
+    miniView.setAttribute('width', ms(vw)); miniView.setAttribute('height', ms(vh));
+    // compass: shows which way you're drifting
+    const moving = resting ? 0 : dv.m;
+    compass.style.opacity = moving ? Math.min(1, 0.25 + moving) : 0;
+    if (mouse) compass.style.transform = `translate(${mouse.x}px,${mouse.y}px) rotate(${Math.atan2(vy, vx)}rad)`;
     raf = requestAnimationFrame(frame);
   }
+  const compass = document.getElementById('compass');
   let raf = requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(raf);
@@ -396,5 +433,5 @@
   });
 
   const hint = document.getElementById('hint');
-  if (hint && !fine) hint.textContent = 'Drag to travel · tap anything to open it';
+  if (hint && !fine) hint.textContent = 'Drag any direction to travel · tap anything to open it';
 })();

@@ -176,35 +176,40 @@ a:hover { text-decoration: underline; }
 .legend span { font-size: 14px; color: var(--muted); padding: 5px 11px; border-radius: 999px; cursor: default; transition: background .2s, color .2s; }
 .legend span:hover { background: rgba(255, 255, 255, .07); color: var(--text); }
 .hint {
-  bottom: 78px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  bottom: 26px; left: 50%; transform: translateX(-50%); white-space: nowrap;
   font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
   transition: opacity 1s; animation: breathe 3s ease-in-out infinite;
 }
 .moved .hint { opacity: 0; transition-delay: 4s; }
 @keyframes breathe { 50% { color: var(--text); } }
-.scrub { bottom: 22px; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 220px)); cursor: ew-resize; }
-.scrub .track { position: relative; height: 18px; border-radius: 999px; background: rgba(4, 14, 24, .5); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.scrub .track i { position: absolute; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: rgba(var(--accent-rgb), .3); }
-.scrub .track i.past { background: var(--accent); }
-.scrub .track i.now { box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .3); }
-.scrub .track i.champs { background: var(--gold); width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }
-.scrub .win { position: absolute; top: -3px; bottom: -3px; border-radius: 999px; border: 1px solid rgba(var(--accent-rgb), .6); background: rgba(var(--accent-rgb), .08); pointer-events: none; }
-.scrub .ticks { position: relative; height: 14px; margin-top: 5px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.scrub .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.scrub .ticks span:first-child { left: 0; transform: none; }
-.scrub .ticks span:last-child { right: 0; transform: none; color: var(--gold); }
-.credit { bottom: 14px; right: 18px; font-size: 12px; color: var(--muted); opacity: .7; }
+.mini {
+  bottom: 22px; right: 22px; padding: 8px; border-radius: 14px; cursor: crosshair;
+  background: rgba(4, 14, 24, .5); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.mini svg { display: block; }
+.mini polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.mini .m-past { stroke: rgba(var(--accent-rgb), .7); stroke-width: 1.3; }
+.mini .m-future { stroke: rgba(var(--accent-rgb), .3); stroke-width: 1; stroke-dasharray: 1.5 3; }
+.mini .m-hub { fill: rgba(var(--accent-rgb), .3); stroke: var(--accent); }
+.mini .m-week { fill: var(--accent); } .mini .m-fut { fill: rgba(var(--accent-rgb), .3); }
+.mini .m-now { fill: var(--accent); stroke: rgba(var(--accent-rgb), .35); stroke-width: 3; }
+.mini .m-champs { fill: var(--gold); }
+.mini .m-view { fill: rgba(var(--accent-rgb), .08); stroke: rgba(var(--accent-rgb), .7); stroke-width: 1; }
+.compass { left: 0; top: 0; width: 60px; height: 60px; margin: -30px 0 0 -30px; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 25; }
+.compass path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--accent)); }
+.credit { bottom: 14px; left: 22px; font-size: 12px; color: var(--muted); opacity: .7; }
 .noscript { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); }
 
 /* ---------- Phone ---------- */
 @media (max-width: 700px) {
   .title { top: 18px; left: 18px; font-size: 16px; }
   .title span { display: block; margin: 2px 0 0; font-size: 14px; }
-  .legend { top: auto; bottom: 66px; right: 50%; transform: translateX(50%); width: max-content; }
-  .legend span { white-space: nowrap; }
-  .hint { bottom: 112px; font-size: 11px; }
-  .scrub { width: calc(100vw - 40px); bottom: 16px; }
-  .credit { top: 22px; bottom: auto; right: 16px; }
+  .legend { top: auto; bottom: 16px; left: 14px; right: auto; width: max-content; }
+  .legend span { white-space: nowrap; padding: 4px 7px; font-size: 13px; }
+  .hint { bottom: auto; top: 76px; font-size: 11px; white-space: normal; width: calc(100vw - 40px); text-align: center; }
+  .mini { bottom: 14px; right: 14px; padding: 5px; }
+  .mini svg { width: 96px; height: 96px; }
+  .credit { top: 22px; bottom: auto; left: auto; right: 16px; }
   .bloom { width: calc(100vw - 24px); }
 }
 
