@@ -39,15 +39,15 @@ a:hover { text-decoration: underline; }
 #water {
   position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; object-fit: cover;
   opacity: 0; transition: opacity 1.6s ease, transform 1.2s var(--ease);
-  filter: saturate(1.15) hue-rotate(-8deg) brightness(.9);
+  filter: hue-rotate(-20deg) saturate(1.15) brightness(.62) contrast(1.1);
   transform: translate3d(calc(var(--mx, 0) * -18px), calc(var(--my, 0) * -18px), 0) scale(var(--bgz, 1));
 }
 .video-on #water { opacity: 1; }
 .bg-shade {
   position: absolute; inset: 0;
   background:
-    radial-gradient(ellipse 120% 85% at 50% 10%, rgba(2, 11, 20, .2) 0%, rgba(2, 11, 20, .66) 70%, rgba(2, 11, 20, .88) 100%),
-    linear-gradient(180deg, rgba(2, 11, 20, .3) 0%, rgba(2, 11, 20, .55) 45%, rgba(2, 11, 20, .78) 100%);
+    radial-gradient(ellipse 120% 90% at 50% 15%, rgba(2, 11, 20, .05) 0%, rgba(2, 11, 20, .4) 70%, rgba(2, 11, 20, .7) 100%),
+    linear-gradient(180deg, rgba(2, 11, 20, .15) 0%, rgba(2, 11, 20, .35) 50%, rgba(2, 11, 20, .55) 100%);
 }
 
 /* ---------- Header ---------- */
