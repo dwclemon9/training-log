@@ -17,7 +17,7 @@
     <div class="bg-shade"></div>
   </div>
 
-  <!-- One big plane: the stats hub, then a vine of weeks to A-10, with every run as a leaf. web.js builds it. -->
+  <!-- One big plane of floating tiles around the weekly mileage chart. web.js builds it. -->
   <div class="viewport" id="viewport">
     <div class="plane" id="plane">
       <svg class="links" id="links" aria-hidden="true"></svg>
@@ -26,23 +26,17 @@
 
   <div class="hud">
     <div class="title">Training Log <span>Daniel Cortese</span></div>
-    <div class="legend" id="legend">
-      <span data-t="easy"><i class="k easy"></i>Easy</span>
-      <span data-t="threshold"><i class="k threshold"></i>Threshold</span>
-      <span data-t="vo2"><i class="k vo2"></i>VO2+</span>
-    </div>
-    <p class="hint" id="hint">Point anywhere to drift that way · hover anything to open it</p>
+    <p class="hint-hud" id="hint">Point anywhere to drift that way</p>
     <div class="mini" id="mini" title="Map: hover to travel"></div>
     <div class="compass" id="compass" aria-hidden="true"><svg viewBox="0 0 60 60"><path d="M40 22 L50 30 L40 38"/></svg></div>
     <div class="credit">Video: <a href="https://www.pexels.com/video/underwater-ocean-view-with-sunlight-rays-32790667/">Jun Ho Lee / Pexels</a></div>
   </div>
 
-  <div class="bloom" id="bloom"></div>
   <div class="tip" id="tip"></div>
   <noscript><p class="noscript">This log needs JavaScript to draw.</p></noscript>
   <script>
     (function (v) {
-      document.write(`<script src="data.js?v=${v}"><\/script><script src="app.js?v=${v}"><\/script><script src="web.js?v=${v}"><\/script><script src="water.js?v=${v}"><\/script>`);
+      document.write(`<script src="data.js?v=${v}"><\/script><script src="app.js?v=${v}"><\/script><script src="blackjack.js?v=${v}"><\/script><script src="web.js?v=${v}"><\/script><script src="water.js?v=${v}"><\/script>`);
     })(Date.now());
   </script>
 </body>

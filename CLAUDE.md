@@ -8,7 +8,8 @@ keep working when `index.html` is opened straight from disk.
 |---|---|
 | `data.js` | All runs (`RUNS`) and workout reps (`REPS`), one entry per line |
 | `app.js` | Works out weeks, miles by zone, stats and splits from the data |
-| `web.js` | Draws the page: one big plane with a stats hub in the middle and a vine of weeks spiralling out to A-10, each run a leaf off its week. The camera drifts toward wherever the mouse points (360°, calm circle in the middle); hovering a week centers it; hovering a run opens a card ("bloom") with its notes and splits; the corner mini-map travels on hover; touch drags |
+| `web.js` | Draws the page: glass tiles floating on one big plane (after Daniel's sketch): weekly mileage chart in the middle, stat tiles, A-10 countdown, calendar, run log and a blackjack tile, joined by threads. On a computer the camera drifts toward wherever the mouse points (360°) and the corner mini-map travels on hover; under 760 px wide the tiles stack in a scrolling grid |
+| `blackjack.js` | The blackjack tile: a bot plays by itself with basic strategy (six decks, S17, 3:2, flat $25), with pause and speed buttons |
 | `index.html`, `style.css` | Layout and look (glass on dark water). Colors are the variables at the top of `style.css` |
 | `water.js` | The background video: underwater footage by Jun Ho Lee on Pexels, credited on the page |
 | `tools/check.js` | Validates the data and prints weekly totals: `node tools/check.js` |
