@@ -17,7 +17,8 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; overflow: hidden; background: var(--bg); overscroll-behavior: none; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html { background: var(--bg); }   /* not on body: it would cover the video */
 body {
   color: var(--text); font-family: Inter, system-ui, sans-serif; font-feature-settings: "tnum" 1;
   -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
