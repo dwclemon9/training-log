@@ -8,8 +8,9 @@ keep working when `index.html` is opened straight from disk.
 |---|---|
 | `data.js` | All runs (`RUNS`) and workout reps (`REPS`), one entry per line |
 | `app.js` | Draws the stat cards, weekly chart, calendar and run log |
-| `index.html`, `style.css` | Layout and look (glowing HUD style). Colors are the variables at the top of `style.css` |
-| `water.js` | The moving-water background, drawn on a canvas behind the page |
+| `index.html`, `style.css` | Layout and look (glass HUD style). Colors are the variables at the top of `style.css` |
+| `explore.js` | Explore mode: the page is a 2 × 2 map of scenes (Overview, Weekly mileage, Every day, Run log); scroll, swipe, arrow keys, edge portals and the mini-map move between them |
+| `water.js` | The background video: underwater footage by Jun Ho Lee on Pexels, credited in the footer |
 | `tools/check.js` | Validates the data and prints weekly totals: `node tools/check.js` |
 
 ## Logging runs
