@@ -53,7 +53,8 @@ window.RUNS = [
   {"id": "2026-12-19-1", "date": "2026-12-19", "type": "easy", "miles": 8.1},
   {"id": "2026-12-20-1", "date": "2026-12-20", "session": "AM", "type": "easy", "miles": 8},
   {"id": "2026-12-20-2", "date": "2026-12-20", "session": "PM", "type": "easy", "miles": 6.2},
-  {"id": "2026-12-21-1", "date": "2026-12-21", "type": "easy", "miles": 7, "notes": "Mom on bike"},
+  {"id": "2026-12-21-1", "date": "2026-12-21", "session": "AM", "type": "easy", "miles": 7, "notes": "Mom on bike"},
+  {"id": "2026-12-21-2", "date": "2026-12-21", "session": "PM", "type": "easy", "miles": 7},
 ];
 
 // Workout reps. "run" is the id of the run they belong to.
