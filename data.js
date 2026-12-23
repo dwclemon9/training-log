@@ -55,7 +55,8 @@ window.RUNS = [
   {"id": "2026-12-20-2", "date": "2026-12-20", "session": "PM", "type": "easy", "miles": 6.2},
   {"id": "2026-12-21-1", "date": "2026-12-21", "session": "AM", "type": "easy", "miles": 7, "notes": "Mom on bike"},
   {"id": "2026-12-21-2", "date": "2026-12-21", "session": "PM", "type": "easy", "miles": 7},
-  {"id": "2026-12-22-1", "date": "2026-12-22", "type": "vo2", "miles": 7, "surface": "track", "notes": "14 × 300 on 50s, 3:00 between sets of 7, set 1 avg 50, set 2 avg 48.5. 2 up, cool-down to 7"},
+  {"id": "2026-12-22-1", "date": "2026-12-22", "session": "AM", "type": "vo2", "miles": 7, "surface": "track", "notes": "14 × 300 on 50s, 3:00 between sets of 7, set 1 avg 50, set 2 avg 48.5. 2 up, cool-down to 7"},
+  {"id": "2026-12-22-2", "date": "2026-12-22", "session": "PM", "type": "threshold", "miles": 7.5, "surface": "treadmill", "notes": "8 × 3:00 @ 5:27 on 1:00. 1.6 up, 1.5 down"},
 ];
 
 // Workout reps. "run" is the id of the run they belong to.
@@ -175,4 +176,12 @@ window.REPS = [
   {"run": "2026-12-22-1", "rep": 12, "type": "vo2", "distance_m": 300, "time_s": 48.5, "recovery": "0:50"},
   {"run": "2026-12-22-1", "rep": 13, "type": "vo2", "distance_m": 300, "time_s": 48.5, "recovery": "0:50"},
   {"run": "2026-12-22-1", "rep": 14, "type": "vo2", "distance_m": 300, "time_s": 48.5},
+  {"run": "2026-12-22-2", "rep": 1, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time", "recovery": "1:00"},
+  {"run": "2026-12-22-2", "rep": 2, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time", "recovery": "1:00"},
+  {"run": "2026-12-22-2", "rep": 3, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time", "recovery": "1:00"},
+  {"run": "2026-12-22-2", "rep": 4, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time", "recovery": "1:00"},
+  {"run": "2026-12-22-2", "rep": 5, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time", "recovery": "1:00"},
+  {"run": "2026-12-22-2", "rep": 6, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time", "recovery": "1:00"},
+  {"run": "2026-12-22-2", "rep": 7, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time", "recovery": "1:00"},
+  {"run": "2026-12-22-2", "rep": 8, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time"},
 ];
