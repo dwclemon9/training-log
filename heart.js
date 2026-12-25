@@ -1,52 +1,87 @@
-// ===== Heart rate tile =====
-// Live heart rate and HRV from Daniel's WHOOP 5.0 over Web Bluetooth (Chrome or Edge on a computer, Chrome on Android).
-// It only listens to the band's standard heart-rate service; nothing is ever written to the band.
-// Private by design: recordings stay in this browser's localStorage and never go into data.js or the public repo.
+// ===== Recovery tile =====
+// Daily numbers from Daniel's WHOOP 5.0, worked out from overnight heart rate: readiness, HRV, resting heart rate,
+// sleeping heart rate and time asleep, plus 30-day trends. No activity tracking (he doesn't want it).
+// It only listens to the band's standard heart-rate service over Web Bluetooth; nothing is ever written to the band.
+// Private by design: everything stays in this browser's localStorage and never goes into data.js or the public repo.
 // Mount: Heart.mount(element).
 window.Heart = (function () {
-  const KEY = 'heart_sessions_v1', CFG = 'heart_config_v1';
+  const MIN = 'heart_minutes_v1';   // last 3 days, minute by minute: { minute: [bpm, sum of squared beat changes, pairs, good beats, all beats] }
+  const DAYS = 'heart_days_v1';     // one line per morning, kept for good: { '2026-12-25': { rhr, hr, hrv, sleep, from, to } }
+  const BED = 'heart_bed_v1';       // Sleep mode on / off times: [[start, end], ...]
   const HR_SERVICE = 0x180d, HR_MEASUREMENT = 0x2a37;
-  const REST_READINGS = 6;   // resting recordings needed before Readiness shows (5 for a normal, 1 to compare)
+  const BASE = 5;                   // earlier nights needed before readiness shows
 
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const median = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
   // ---------- maths ----------
-  // HRV as RMSSD. A beat counts if it's plausible and within 25% of the local median (11 beats), and only
-  // beats that were truly next to each other are compared. Too few or too many bad beats: no number.
-  function hrv(rr) {
-    const n = rr.length, out = { rmssd: null, total: n, used: 0, noisy: false };
+  // One minute of readings, boiled down. A beat is good if it's plausible and within 25% of the local median
+  // (21 beats); a change counts only between good beats that were next to each other, and only up to 25%.
+  function squash(hrs, rr) {
     const ok = rr.map((x, i) => {
-      if (x < 300 || x > 2000) return false;
-      const w = rr.slice(Math.max(0, i - 5), i + 6).sort((a, b) => a - b), mid = w[w.length >> 1];
-      return Math.abs(x - mid) <= 0.25 * mid;
+      const mid = median(rr.slice(Math.max(0, Math.min(i - 10, rr.length - 21)), Math.max(21, i + 11)));
+      return x >= 300 && x <= 2000 && Math.abs(x - mid) <= 0.25 * mid;
     });
-    let sum = 0, pairs = 0;
-    for (let i = 0; i < n; i++) {
-      if (ok[i]) out.used++;
-      if (i && ok[i] && ok[i - 1]) { sum += (rr[i] - rr[i - 1]) ** 2; pairs++; }
-    }
-    if (n < 25 || pairs < 20) return out;
-    if (out.used / n < 0.8) { out.noisy = true; return out; }
-    out.rmssd = Math.sqrt(sum / pairs);
-    return out;
+    let ss = 0, pairs = 0;
+    for (let i = 1; i < rr.length; i++) if (ok[i] && ok[i - 1] && Math.abs(rr[i] - rr[i - 1]) <= 0.25 * rr[i - 1]) { ss += (rr[i] - rr[i - 1]) ** 2; pairs++; }
+    return [Math.round(mean(hrs) * 10) / 10, Math.round(ss), pairs, ok.filter(Boolean).length, rr.length];
   }
-  // share of heart-rate reserve, 0 to 1
-  const reserve = (hr, c) => Math.min(Math.max((hr - c.rest) / Math.max(1, c.max - c.rest), 0), 1);
-  // the site's own three zones: easy under 80% of reserve, threshold 80-90%, VO2+ above
-  const zoneOfHr = (hr, c) => { const p = reserve(hr, c); return p < 0.8 ? 'easy' : p < 0.9 ? 'threshold' : 'vo2'; };
-  // Banister training load (TRIMP) for dt seconds
-  const loadOf = (hr, c, dt) => { const p = reserve(hr, c); return dt / 60 * p * 0.64 * Math.exp(1.92 * p); };
-  // 50 = your normal. Compares the latest resting HRV and heart rate with the resting recordings before it.
-  function readiness(sessions) {
-    const rest = sessions.filter(s => s.resting && s.hrv);
-    if (rest.length < REST_READINGS) return { score: null, have: rest.length };
-    const last = rest[rest.length - 1], base = rest.slice(0, -1).slice(-30);
-    const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-    const ln = base.map(s => Math.log(s.hrv)), m = mean(ln);
-    const sd = Math.max(0.08, Math.sqrt(mean(ln.map(x => (x - m) ** 2))));
-    const score = 50 + 20 * (Math.log(last.hrv) - m) / sd - 1.5 * (last.avg - mean(base.map(s => s.avg)));
-    return { score: Math.round(Math.min(Math.max(score, 1), 100)), have: rest.length };
+
+  // The night that ends on `day`. Looks from 6 pm the evening before to 2 pm.
+  // Sleep mode times are used when there are any; otherwise sleep is the longest stretch of low heart rate, so
+  // time asleep is an estimate (a quiet evening on the couch can look like sleep).
+  function night(mins, day, beds) {
+    const [y, m, d] = day.split('-').map(Number);
+    let a = Math.floor(new Date(y, m - 1, d - 1, 18) / 6e4), b = Math.floor(new Date(y, m - 1, d, 14) / 6e4);
+    const bed = (beds || []).map(([s, e]) => [Math.max(a, Math.floor(s / 6e4)), Math.min(b, Math.floor(e / 6e4))])
+      .filter(([s, e]) => e - s >= 120).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0];
+    if (bed) [a, b] = bed;
+    const hr = [];
+    for (let t = a; t <= b; t++) hr.push(mins[t] ? mins[t][0] : null);
+    if (hr.filter(x => x != null).length < 120) return null;
+    const smooth = hr.map((_, i) => { const w = hr.slice(Math.max(0, i - 3), i + 4).filter(x => x != null); return w.length ? median(w) : null; });
+    const sorted = smooth.filter(x => x != null).sort((p, q) => p - q);
+    const low = sorted[Math.floor(sorted.length * 0.05)], top = low + Math.max(8, low * 0.2);
+    // longest stretch of low heart rate, allowing breaks of up to 30 minutes
+    let best = null, s = -1, last = -1;
+    const close = () => { if (s >= 0 && (!best || last - s > best[1] - best[0])) best = [s, last]; };
+    smooth.forEach((x, i) => { if (x == null || x > top) return; if (s < 0 || i - last > 30) { close(); s = i; } last = i; });
+    close();
+    if (!best || best[1] - best[0] < 120) return null;
+    const [f, l] = best, inBed = smooth.slice(f, l + 1), got = inBed.filter(x => x != null);
+    if (got.length / inBed.length < 0.6) return null;
+    const asleep = i => smooth[i] != null && smooth[i] <= top;
+    const hrs = []; for (let i = f; i <= l; i++) if (asleep(i) && hr[i] != null) hrs.push(hr[i]);
+    // resting heart rate: the lowest 30-minute average
+    let rhr = Infinity;
+    for (let i = f; i + 30 <= l + 1; i++) { const w = hr.slice(i, i + 30).filter(x => x != null); if (w.length >= 20) rhr = Math.min(rhr, mean(w)); }
+    // HRV: average of 5-minute RMSSDs, using only blocks with at least 80% good beats, and at least 30 minutes of them
+    const blocks = [];
+    for (let i = f; i + 5 <= l + 1; i += 5) {
+      const w = []; for (let j = i; j < i + 5; j++) if (mins[a + j] && asleep(j)) w.push(mins[a + j]);
+      const sum = k => w.reduce((t, x) => t + x[k], 0);
+      if (sum(2) >= 60 && sum(3) / sum(4) >= 0.8) blocks.push(Math.sqrt(sum(1) / sum(2)));
+    }
+    if (!hrs.length || rhr === Infinity) return null;
+    return {
+      rhr: Math.round(rhr * 10) / 10, hr: Math.round(mean(hrs) * 10) / 10, hrv: blocks.length >= 6 ? Math.round(mean(blocks)) : null,
+      sleep: Math.round(inBed.length * (1 - got.filter(x => x > top).length / got.length)), from: (a + f) * 6e4, to: (a + l) * 6e4,
+    };
+  }
+
+  // Readiness: 50 is your normal. The night is compared with up to 30 nights before it:
+  // 60% HRV (higher is better), 25% resting heart rate (lower is better), 15% time asleep.
+  function readiness(days, day) {
+    const t = days[day];
+    if (!t || !t.hrv) return null;
+    const past = Object.keys(days).filter(k => k < day && days[k].hrv).sort().slice(-30).map(k => days[k]);
+    if (past.length < BASE) return null;
+    const z = (v, list, floor) => { const m = mean(list), sd = Math.sqrt(mean(list.map(x => (x - m) ** 2))); return Math.min(Math.max((v - m) / Math.max(sd, floor), -3), 3); };
+    const score = 50 + 20 * (0.6 * z(Math.log(t.hrv), past.map(p => Math.log(p.hrv)), 0.12) - 0.25 * z(t.rhr, past.map(p => p.rhr), 1.5) + 0.15 * z(t.sleep, past.map(p => p.sleep), 30));
+    return Math.round(Math.min(Math.max(score, 1), 99));
   }
 
   // ---------- Bluetooth: connect, keep listening, reconnect by itself ----------
@@ -137,140 +172,186 @@ window.Heart = (function () {
   }
 
   // ---------- tile ----------
-  const mmss = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
-  const ZONE = { easy: 'Easy', threshold: 'Threshold', vo2: 'VO2+' };
+  const hm = m => (m < 60 ? `${Math.round(m)}m` : `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}m`);
+  const time = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const METRICS = {
+    ready: { name: 'Readiness', show: v => v, get: (days, k) => readiness(days, k) },
+    hrv: { name: 'HRV', show: v => `${v} ms`, get: (days, k) => days[k].hrv, up: 1 },
+    rhr: { name: 'Resting HR', tab: 'Resting', show: v => `${Math.round(v)} bpm`, get: (days, k) => days[k].rhr, up: -1 },
+    hr: { name: 'Sleeping HR', tab: 'Sleeping', show: v => `${Math.round(v)} bpm`, get: (days, k) => days[k].hr, up: -1 },
+    sleep: { name: 'Sleep', show: hm, get: (days, k) => days[k].sleep, up: 1 },
+  };
 
   function mount(root) {
-    const cfg = Object.assign({ max: 195, rest: 42 }, read(CFG, {}));
-    let rec = null, trace = [], beats = [], lastSave = 0;
+    let hrs = [], rr = [], cur = 0, chart = 'ready', lock = null, sleeping = null;
     const can = !!navigator.bluetooth;
     root.innerHTML = `
-      <div class="hr-top">
-        <div class="hr-now"><div class="value"><span data-h="hr">—</span><small>bpm</small></div><div class="hr-zone" data-h="zone"></div></div>
-        <div class="hr-stat"><div class="label">HRV</div><b data-h="hrv">—</b><i data-h="hrvnote">ms</i></div>
-        <div class="hr-stat"><div class="label">Recording</div><b data-h="time">—</b><i data-h="load">load —</i></div>
-        <div class="hr-stat"><div class="label">Readiness</div><b data-h="ready">—</b><i data-h="readynote"></i></div>
+      <div class="rc-top">
+        <div class="rc-ready"><div class="value" data-h="ready">—</div><div class="rc-word" data-h="word"></div></div>
+        ${['hrv', 'rhr', 'hr', 'sleep'].map(k => `<div class="rc-stat"><div class="label">${METRICS[k].name}</div><b data-v="${k}">—</b><i data-n="${k}"></i></div>`).join('')}
       </div>
-      <svg class="hr-trace" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path data-h="path"/></svg>
-      <div class="hr-actions">
+      <div class="rc-tabs filters">${Object.keys(METRICS).map(k => `<button data-m="${k}"${k === chart ? ' class="on"' : ''}>${METRICS[k].tab || METRICS[k].name}</button>`).join('')}</div>
+      <div class="rc-chart" data-h="chart"></div>
+      <div class="rc-actions">
         <button class="bj-btn primary" data-a="connect">Connect band</button>
-        <button class="bj-btn" data-a="record" hidden>Record</button>
-        <span class="hr-status" data-h="status" role="status"></span>
+        <button class="bj-btn" data-a="sleep" hidden>Sleep mode</button>
+        <span class="rc-now" data-h="now"></span><span class="rc-status" data-h="status" role="status"></span>
       </div>
-      <div class="hr-list scroll" data-h="list"></div>
-      <div class="hr-foot">
-        <label>Max <input type="number" min="120" max="230" data-c="max"></label>
-        <label>Resting <input type="number" min="25" max="100" data-c="rest"></label>
-        <span class="hr-links"><button class="bj-link" data-a="csv">Export</button><button class="bj-link" data-a="log">Copy log</button></span>
-      </div>`;
+      <div class="rc-foot"><span data-h="nights"></span>
+        <span class="rc-links"><button class="bj-link" data-a="export">Export</button><button class="bj-link" data-a="import">Import</button><button class="bj-link" data-a="log">Copy log</button></span>
+        <input type="file" accept=".json,application/json" hidden></div>`;
     const h = {};
     root.querySelectorAll('[data-h]').forEach(e => { h[e.dataset.h] = e; });
     const btn = a => root.querySelector(`[data-a="${a}"]`);
     const say = (t, warn) => { h.status.textContent = t; h.status.classList.toggle('warn', !!warn); };
 
+    // Sleep mode: a black screen that keeps the phone or computer awake and marks when you went to bed and got up
+    const dark = document.createElement('div');
+    dark.className = 'rc-dark'; dark.hidden = true;
+    dark.innerHTML = '<div class="rc-clock"><b></b><span></span></div><button>I’m up</button>';
+    document.body.appendChild(dark);
+    const [clockEl, darkNote] = [dark.querySelector('b'), dark.querySelector('span')];
+
     const band = Band({ sample, status });
 
     function status(mode, text) {
-      const on = mode !== 'idle';
+      const on = mode !== 'idle', live = mode === 'live';
       btn('connect').textContent = on ? 'Disconnect' : 'Connect band';
       btn('connect').classList.toggle('primary', !on);
-      btn('record').hidden = !on && !rec;
-      root.classList.toggle('live', mode === 'live');
-      say(text, mode === 'retry' || mode === 'nopulse' || (mode === 'idle' && text));
-      if (mode !== 'live') { h.hr.textContent = '—'; h.zone.textContent = ''; h.hrv.textContent = '—'; h.hrvnote.textContent = 'ms'; beats = []; }
-      if (rec) rec.last = 0;   // a gap isn't training time
+      btn('sleep').hidden = !live; btn('sleep').classList.toggle('primary', live);
+      if (!live) h.now.textContent = '';
+      say(live ? 'now' : text, mode === 'retry' || mode === 'nopulse' || (mode === 'idle' && text));
+      darkNote.textContent = live ? '' : text;
     }
 
-    function sample(hr, rr) {
-      const now = Date.now(), z = zoneOfHr(hr, cfg);
-      h.hr.textContent = hr;
-      h.zone.textContent = ZONE[z]; h.zone.className = 'hr-zone ' + z;
-      trace.push(hr); if (trace.length > 180) trace.shift();
-      const lo = Math.min(...trace) - 5, hi = Math.max(...trace) + 5;
-      if (trace.length > 1) h.path.setAttribute('d', trace.map((v, i) => `${i ? 'L' : 'M'}${(i / (trace.length - 1) * 300).toFixed(1)},${(58 - (v - lo) / (hi - lo) * 56).toFixed(1)}`).join(''));
-      beats.push(...rr); if (beats.length > 120) beats.splice(0, beats.length - 120);
-      const v = hrv(beats);
-      h.hrv.textContent = v.rmssd ? Math.round(v.rmssd) : '—';
-      h.hrvnote.textContent = v.rmssd ? 'ms' : v.noisy ? 'noisy, sit still' : `${Math.min(v.total, 25)} of 25 beats`;
-      if (!rec) return;
-      const dt = rec.last ? Math.min((now - rec.last) / 1000, 5) : 1;
-      rec.last = now; rec.sec += dt; rec.sum += hr * dt; rec.max = Math.max(rec.max, hr); rec.load += loadOf(hr, cfg, dt); rec.zones[z] += dt;
-      rec.rr.push(...rr);
-      h.time.textContent = mmss(rec.sec); h.load.textContent = 'load ' + Math.round(rec.load);
-      if (now - lastSave > 15000) { lastSave = now; keep(); }   // so closing the tab loses 15 s at most
+    function sample(hr, beats) {
+      const m = Math.floor(Date.now() / 6e4);
+      if (m !== cur) { flush(); cur = m; }
+      hrs.push(hr); rr.push(...beats);
+      h.now.textContent = `${hr} bpm`;
+      if (!dark.hidden) darkNote.textContent = `${hr} bpm`;
+    }
+    // store the finished minute, then see whether it changed last night's numbers
+    function flush() {
+      if (!hrs.length) return;
+      const mins = read(MIN, {}), old = cur - 3 * 1440;
+      for (const k in mins) if (+k < old) delete mins[k];
+      mins[cur] = squash(hrs, rr);
+      hrs = []; rr = [];
+      if (!write(MIN, mins)) say('This browser blocked saving', true);
+      update(mins);
     }
 
-    // add or update the current recording in storage
-    function keep() {
-      if (!rec || rec.sec < 10) return false;
-      const avg = rec.sum / rec.sec, resting = avg <= cfg.rest + 25;
-      const v = resting ? hrv(rec.rr).rmssd : null;   // HRV only means something at rest
-      const s = { id: rec.id, sec: Math.round(rec.sec), avg: Math.round(avg), max: rec.max, load: Math.round(rec.load), resting, hrv: v && Math.round(v), zones: rec.zones };
-      return write(KEY, read(KEY, []).filter(x => x.id !== s.id).concat(s));
+    function update(mins) {
+      const days = read(DAYS, {}), now = Date.now(), beds = read(BED, []).concat(sleeping ? [[sleeping, now]] : []);
+      let going = null;
+      [dayOf(new Date(now - 864e5)), dayOf(new Date(now + 6 * 36e5))].forEach(k => {   // after 6 pm, count toward tomorrow
+        const n = night(mins, k, beds);
+        if (!n) return;
+        // it's finished once Sleep mode is off and 20 minutes have passed since the last sleep, or it was ended by hand
+        const ended = !sleeping && (now - n.to > 20 * 6e4 || beds.some(b => b[1] >= n.to && b[0] <= n.to));
+        if (ended && new Date(n.to).getHours() < 14 || k < dayOf(new Date(now))) days[k] = Object.assign({}, days[k], n);
+        else going = n;
+      });
+      write(DAYS, days);
+      draw(days, going);
     }
 
-    function list() {
-      const all = read(KEY, []);
-      h.list.innerHTML = all.length ? all.slice().reverse().map(s => {
-        const d = new Date(s.id);
-        return `<div class="hr-row"><span class="muted">${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
-          <span>${mmss(+s.sec)}</span><span>${+s.avg} avg</span><span>${s.resting ? (s.hrv ? 'HRV ' + (+s.hrv) : 'HRV —') : +s.max + ' max'}</span><span>load ${+s.load}</span>
-          <button class="bj-link" data-del="${+s.id}" aria-label="Delete recording">×</button></div>`;
-      }).join('') : '<p class="hint">Recordings show here. They stay in this browser and aren’t published.</p>';
-      const r = readiness(all);
-      h.ready.textContent = r.score == null ? '—' : r.score;
-      h.readynote.textContent = r.score == null ? `${Math.min(r.have, REST_READINGS)} of ${REST_READINGS} rest readings` : '50 is your normal';
+    function draw(days, going) {
+      const keys = Object.keys(days).sort(), k = keys[keys.length - 1], t = days[k], past = keys.slice(0, -1).slice(-30).map(x => days[x]);
+      const score = k ? readiness(days, k) : null, isToday = k === dayOf(new Date());
+      h.ready.textContent = score == null ? '—' : score;
+      h.word.textContent = score != null ? (score >= 60 ? 'Above your normal' : score >= 40 ? 'Your normal' : 'Below your normal') : t ? `Readiness after ${BASE + 1} nights` : 'Readiness';
+      h.word.className = 'rc-word' + (score == null ? '' : score >= 60 ? ' good' : score >= 40 ? '' : ' low');
+      ['hrv', 'rhr', 'hr', 'sleep'].forEach(m => {
+        const M = METRICS[m], v = t && M.get(days, k), el = root.querySelector(`[data-n="${m}"]`);
+        root.querySelector(`[data-v="${m}"]`).innerHTML = v == null ? '—' : m === 'sleep' ? hm(v) : `${Math.round(v)}<small>${m === 'hrv' ? 'ms' : 'bpm'}</small>`;
+        const list = past.map(p => p[m]).filter(x => x != null);
+        el.className = '';
+        if (v == null || list.length < 3) { el.textContent = m === 'sleep' && t ? 'estimate' : ''; return; }
+        const diff = Math.round(v - mean(list));
+        el.textContent = diff ? `${diff > 0 ? '+' : '−'}${m === 'sleep' ? hm(Math.abs(diff)) : Math.abs(diff)} vs normal` : 'normal';
+        if (diff) el.className = diff * M.up > 0 ? 'good' : 'low';
+      });
+      h.nights.textContent = going ? `Tonight so far: ${hm(going.sleep)}` : t ? `${isToday ? 'Last night' : new Date(t.to).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}, ${time(t.from)} to ${time(t.to)} · ${keys.length} night${keys.length > 1 ? 's' : ''}` : 'Private: stays in this browser';
+      trend(days, keys);
     }
+
+    // last 30 days of one number, with your average as a dashed line
+    function trend(days, keys) {
+      const M = METRICS[chart], end = new Date(); end.setHours(12, 0, 0, 0);
+      const pts = keys.map(k => { const [y, m, d] = k.split('-').map(Number); return { k, x: 29 - Math.round((end - new Date(y, m - 1, d, 12)) / 864e5), v: M.get(days, k) }; }).filter(p => p.v != null && p.x >= 0);
+      if (!pts.length) { h.chart.innerHTML = `<p class="hint">${keys.length ? `${M.name} starts after ${BASE + 1} nights.` : 'Your numbers show here after your first night with the band connected.'}</p>`; return; }
+      const W = 540, H = 130, vs = pts.map(p => p.v), avg = mean(vs);
+      const pad = Math.max((Math.max(...vs) - Math.min(...vs)) * 0.2, chart === 'sleep' ? 30 : 3), lo = Math.min(...vs) - pad, hi = Math.max(...vs) + pad;
+      const x = p => 14 + p.x / 29 * (W - 28), y = v => H - 22 - (v - lo) / (hi - lo) * (H - 34);
+      const day = k => { const [a, b, c] = k.split('-').map(Number); return new Date(a, b - 1, c).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+      const from = new Date(end - 29 * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      h.chart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${M.name}, last 30 days">
+        <line class="rc-avg" x1="0" x2="${W}" y1="${y(avg)}" y2="${y(avg)}"/>
+        <path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)},${y(p.v).toFixed(1)}`).join('')}"/>
+        ${pts.map(p => `<circle cx="${x(p).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.5"/><rect x="${(x(p) - 9).toFixed(1)}" y="0" width="18" height="${H - 18}" fill="transparent" data-tip="<b>${day(p.k)}</b><br>${M.name}: ${M.show(p.v)}"/>`).join('')}
+        <text x="0" y="${H - 3}">${from}</text><text x="${W}" y="${H - 3}" text-anchor="end">Today</text>
+        <text x="${W / 2}" y="${H - 3}" text-anchor="middle">Average ${M.show(Math.round(avg))}</text></svg>`;
+    }
+
+    // ---------- sleep mode ----------
+    async function awake() { try { if (!lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (_) { lock = null; } }
+    function tick() {
+      if (dark.hidden) return;
+      const d = new Date();
+      clockEl.textContent = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ [AP]M/, '');
+      dark.firstElementChild.style.transform = `translate(${Math.sin(d.getMinutes()) * 24}px, ${Math.cos(d.getMinutes() * 1.7) * 50}px)`;   // moves a little so it can't burn in
+      if (!document.hidden) awake();
+    }
+    setInterval(tick, 5000);
+    document.addEventListener('visibilitychange', tick);
+    dark.querySelector('button').addEventListener('click', () => {
+      flush();
+      write(BED, read(BED, []).concat([[sleeping, Date.now()]]).slice(-10));
+      sleeping = null; dark.hidden = true;
+      if (lock) lock.release().catch(() => {});
+      update(read(MIN, {}));
+    });
 
     root.addEventListener('click', async e => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.del) {
-        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Delete?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '×'; } }, 3000); return; }
-        write(KEY, read(KEY, []).filter(s => s.id !== +b.dataset.del)); list(); return;
-      }
+      if (b.dataset.m) { chart = b.dataset.m; root.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b)); trend(read(DAYS, {}), Object.keys(read(DAYS, {})).sort()); return; }
       const a = b.dataset.a;
-      if (a === 'connect') { if (band.mode() === 'idle') { trace = []; band.connect(); } else { band.stop(); finish(); } }
-      else if (a === 'record') { if (rec) finish(); else begin(); }
-      else if (a === 'csv') {
-        const rows = read(KEY, []);
-        if (!rows.length) { say('No recordings yet'); return; }
-        const csv = ['date,seconds,avg_hr,max_hr,hrv_ms,load,resting'].concat(rows.map(s => [new Date(s.id).toISOString(), s.sec, s.avg, s.max, s.hrv || '', s.load, s.resting].join(','))).join('\n');
-        const l = document.createElement('a');
-        l.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); l.download = 'heart-rate.csv'; l.click();
+      if (a === 'connect') { if (band.mode() === 'idle') { band.connect(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } else { flush(); band.stop(); } }
+      else if (a === 'sleep') { sleeping = Date.now(); dark.hidden = false; tick(); awake(); }
+      else if (a === 'import') root.querySelector('input[type=file]').click();
+      else if (a === 'export') {
+        const days = read(DAYS, {});
+        if (!Object.keys(days).length) { say('Nothing to export yet'); return; }
+        const file = new File([JSON.stringify({ kind: 'recovery', days }, null, 1)], 'recovery.json', { type: 'application/json' });
+        if (/iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return; }
+        const l = document.createElement('a'); l.href = URL.createObjectURL(file); l.download = file.name; l.click();
         setTimeout(() => URL.revokeObjectURL(l.href), 1000);
       } else if (a === 'log') {
-        try { await navigator.clipboard.writeText((band.log.join('\n') || 'No connection yet') + '\nLast beats (ms): ' + beats.map(Math.round).join(' ')); b.textContent = 'Copied'; }
-        catch (_) { b.textContent = 'Copy blocked'; }
+        try { await navigator.clipboard.writeText(band.log.join('\n') || 'No connection yet'); b.textContent = 'Copied'; } catch (_) { b.textContent = 'Copy blocked'; }
         setTimeout(() => { b.textContent = 'Copy log'; }, 1500);
       }
     });
-    function begin() {
-      rec = { id: Date.now(), sec: 0, sum: 0, max: 0, load: 0, rr: [], last: 0, zones: { easy: 0, threshold: 0, vo2: 0 } };
-      lastSave = Date.now();
-      h.time.textContent = '0:00'; h.load.textContent = 'load 0';
-      btn('record').textContent = 'Stop & save'; btn('record').classList.add('rec');
-    }
-    function finish() {
-      if (!rec) return;
-      const short = rec.sec < 10, ok = keep();
-      rec = null;
-      btn('record').textContent = 'Record'; btn('record').classList.remove('rec');
-      if (band.mode() === 'idle') btn('record').hidden = true;
-      say(short ? 'Under 10 seconds, not saved' : ok ? 'Saved' : 'This browser blocked saving', !short && !ok);
-      list();
-    }
-    root.querySelectorAll('[data-c]').forEach(i => {
-      i.value = cfg[i.dataset.c];
-      i.addEventListener('change', () => {
-        const v = +i.value, k = i.dataset.c, next = Object.assign({}, cfg, { [k]: v });
-        if (v >= +i.min && v <= +i.max && next.max > next.rest + 40) { cfg[k] = v; write(CFG, cfg); } else i.value = cfg[k];
-      });
+    // Import adds nights from another device. A night both have keeps the longer one.
+    root.querySelector('input[type=file]').addEventListener('change', async e => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try {
+        const inc = JSON.parse(await f.text()).days, days = read(DAYS, {}), num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
+        let n = 0;
+        for (const k in inc) {
+          const d = inc[k];
+          if (!/^\d{4}-\d\d-\d\d$/.test(k) || !num(d.rhr, 20, 200) || !num(d.hr, 20, 200) || !num(d.sleep, 1, 1440) || !num(d.from, 0, 1e14) || !num(d.to, 0, 1e14) || !(d.hrv == null || num(d.hrv, 1, 500))) continue;
+          if (!days[k] || d.sleep > days[k].sleep) { days[k] = { rhr: d.rhr, hr: d.hr, hrv: d.hrv == null ? null : d.hrv, sleep: d.sleep, from: d.from, to: d.to }; n++; }
+        }
+        write(DAYS, days); draw(days); say(n ? `Added ${n} night${n > 1 ? 's' : ''}` : 'No new nights in that file');
+      } catch (_) { say('That isn’t a recovery export', true); }
     });
-    addEventListener('pagehide', keep);
-
-    if (!can) { btn('connect').hidden = true; say(/iPhone|iPad/.test(navigator.userAgent) ? 'On iPhone, open this site in the free Bluefy browser to connect the band.' : 'Live heart rate needs Chrome or Edge on a computer, or Chrome on Android.'); }
-    list();
+    addEventListener('pagehide', flush);
+    if (!can) { btn('connect').hidden = true; say(/iPhone|iPad/.test(navigator.userAgent) ? 'On iPhone, open this site in the free Bluefy browser to connect the band.' : 'Connecting the band needs Chrome or Edge on a computer, or Chrome on Android.'); }
+    update(read(MIN, {}));
   }
-  return { mount, hrv, readiness, zoneOfHr };
+  return { mount, squash, night, readiness };
 })();

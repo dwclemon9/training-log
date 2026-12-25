@@ -33,7 +33,7 @@
     { id: 'big',    x: -330, y: 420,  w: 270, h: 175, rot: 2.4 },
     { id: 'total',  x: 0,    y: 455,  w: 270, h: 175, rot: -1.9 },
     { id: 'work',   x: 330,  y: 410,  w: 240, h: 165, rot: 1.0 },
-    { id: 'heart',  x: -810, y: 630,  w: 600, h: 500, rot: 1.2, title: 'Heart rate' },
+    { id: 'heart',  x: -810, y: 630,  w: 620, h: 470, rot: 1.2, title: 'Recovery' },
   ];
   const T = {};
   TILES.forEach((t, i) => {
@@ -185,7 +185,7 @@
   // ---------- blackjack ----------
   Blackjack.mount(T.jack.body);
 
-  // ---------- heart rate (WHOOP over Bluetooth) ----------
+  // ---------- recovery (WHOOP over Bluetooth) ----------
   Heart.mount(T.heart.body);
 
   // ---------- tooltip for bars, calendar days and splits ----------
@@ -213,7 +213,7 @@
     document.body.classList.toggle('stack', s);
     if (s) {
       // phone: one column in reading order
-      ['champs', 'chart', 'week', 'avg', 'big', 'total', 'work', 'cal', 'log', 'heart', 'jack'].forEach(id => {
+      ['heart', 'champs', 'chart', 'week', 'avg', 'big', 'total', 'work', 'cal', 'log', 'jack'].forEach(id => {
         const t = T[id];
         t.el.style.transform = '';
         t.el.style.width = ''; t.el.style.height = '';

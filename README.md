@@ -18,7 +18,7 @@ reloads every time you save.
 |---|---|
 | `data.js` | Every run and rep, one per line |
 | `app.js` | The stats, charts, calendar and log |
-| `heart.js` | Live heart rate and HRV from a WHOOP over Bluetooth. Recordings stay in your browser and aren't published |
+| `heart.js` | Daily readiness, HRV, resting heart rate and sleep from a WHOOP over Bluetooth. Data stays in your browser and isn't published |
 | `index.html` | Page layout and section titles |
 | `style.css` | Colors, fonts, spacing. The colors at the top (`--accent`, `--easy`, ...) restyle the whole site |
 | `tools/check.js` | Checks the data and prints weekly totals |
