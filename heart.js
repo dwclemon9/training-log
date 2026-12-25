@@ -269,7 +269,7 @@ window.Heart = (function () {
     });
     addEventListener('pagehide', keep);
 
-    if (!can) { btn('connect').hidden = true; say('Live heart rate needs Chrome or Edge on a computer, or Chrome on Android.'); }
+    if (!can) { btn('connect').hidden = true; say(/iPhone|iPad/.test(navigator.userAgent) ? 'On iPhone, open this site in the free Bluefy browser to connect the band.' : 'Live heart rate needs Chrome or Edge on a computer, or Chrome on Android.'); }
     list();
   }
   return { mount, hrv, readiness, zoneOfHr };
