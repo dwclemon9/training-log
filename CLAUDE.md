@@ -10,6 +10,7 @@ keep working when `index.html` is opened straight from disk.
 | `app.js` | Works out weeks, miles by zone, stats and splits from the data |
 | `web.js` | Draws the page: glass tiles floating on one big plane (after Daniel's sketch): weekly mileage chart in the middle, stat tiles, A-10 countdown, calendar, run log and blackjack, joined by threads. Base zoom makes the chart fill most of the screen. On a computer the camera glides toward wherever the mouse points (360°, with momentum); Ctrl + scroll wheel (or + / - / 0) zooms around the pointer; resting on a tile focuses it (zooms to fit, others dim; leave the tile or press Esc to let go); tiles tilt and light up toward the pointer; the corner mini-map travels on hover. Under 760 px wide the tiles stack |
 | `blackjack.js` | Blackjack you play against the dealer bot (chips, Deal, Hit/Stand/Double/Split, an Auto box that lets the strategy bot play). Six decks, S17, 3:2. The bank and record save in the browser's localStorage |
+| `heart.js` | Heart rate tile: live heart rate and HRV from Daniel's WHOOP 5.0 over Web Bluetooth (read-only, standard heart-rate service). Works in Chrome or Edge on a computer and Chrome on Android, on https or localhost. Recordings save only in that browser's localStorage |
 | `index.html`, `style.css` | Layout and look (glass on a navy background). Colors are the variables at the top of `style.css` |
 | `tools/check.js` | Validates the data and prints weekly totals: `node tools/check.js` |
 
@@ -26,7 +27,8 @@ total (weeks run Monday to Sunday).
 - Types: `easy`, `threshold`, `vo2` (shown as VO2+; VO2 and race-specific work are one zone), `off`.
 - Strides, speed development, lifting and plyos are not types. Put them in their own fields on the run they went with.
 - Drills go in `notes`. Training partners go in `notes` as "With Liam".
-- No heart-rate data. Daniel dropped HR tracking in Dec 2026, so don't add HR fields or HR notes.
+- No heart-rate data in `data.js`. Daniel dropped HR from the run log in Dec 2026, so don't add HR fields or HR notes.
+  The heart rate tile is separate, and its recordings must never be committed: the site is public.
 - The site is public. Don't put anything private in `notes`.
 
 ### Shorthand he uses

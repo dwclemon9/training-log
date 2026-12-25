@@ -2,7 +2,7 @@
 // Glass tiles float on a navy field around the weekly mileage chart, loosely placed and gently drifting,
 // joined to the chart by thin threads. On a computer the camera drifts toward wherever the mouse points
 // (360°, with a calm circle in the middle) and the corner mini-map travels on hover. On a phone the tiles stack.
-// Needs app.js (data, weeks, STATS, splitsOf) and blackjack.js.
+// Needs app.js (data, weeks, STATS, splitsOf), blackjack.js and heart.js.
 (function () {
   const plane = document.getElementById('plane');
   const links = document.getElementById('links');
@@ -33,6 +33,7 @@
     { id: 'big',    x: -330, y: 420,  w: 270, h: 175, rot: 2.4 },
     { id: 'total',  x: 0,    y: 455,  w: 270, h: 175, rot: -1.9 },
     { id: 'work',   x: 330,  y: 410,  w: 240, h: 165, rot: 1.0 },
+    { id: 'heart',  x: -810, y: 630,  w: 600, h: 500, rot: 1.2, title: 'Heart rate' },
   ];
   const T = {};
   TILES.forEach((t, i) => {
@@ -184,6 +185,9 @@
   // ---------- blackjack ----------
   Blackjack.mount(T.jack.body);
 
+  // ---------- heart rate (WHOOP over Bluetooth) ----------
+  Heart.mount(T.heart.body);
+
   // ---------- tooltip for bars, calendar days and splits ----------
   document.addEventListener('mousemove', e => {
     const t = e.target.closest && e.target.closest('[data-tip]');
@@ -209,7 +213,7 @@
     document.body.classList.toggle('stack', s);
     if (s) {
       // phone: one column in reading order
-      ['champs', 'chart', 'week', 'avg', 'big', 'total', 'work', 'cal', 'log', 'jack'].forEach(id => {
+      ['champs', 'chart', 'week', 'avg', 'big', 'total', 'work', 'cal', 'log', 'heart', 'jack'].forEach(id => {
         const t = T[id];
         t.el.style.transform = '';
         t.el.style.width = ''; t.el.style.height = '';
