@@ -5,7 +5,7 @@
 // Private by design: everything stays in this browser's localStorage and never goes into data.js or the public repo.
 // Mount: Heart.mount(element).
 window.Heart = (function () {
-  const MIN = 'heart_minutes_v1';   // last 3 days, minute by minute: { minute: [bpm, sum of squared beat changes, pairs, good beats, all beats] }
+  const MIN = 'heart_minutes_v1';   // last 3 days, minute by minute (every minute is also kept for good in IndexedDB): { minute: [bpm, sum of squared beat changes, pairs, good beats, all beats] }
   const DAYS = 'heart_days_v1';     // one line per morning, kept for good: { '2026-12-25': { rhr, hr, hrv, sleep, from, to } }
   const BED = 'heart_bed_v1';       // Sleep mode on / off times: [[start, end], ...]
   const HR_SERVICE = 0x180d, HR_MEASUREMENT = 0x2a37;
@@ -16,6 +16,31 @@ window.Heart = (function () {
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   const median = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
   const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  // ---------- every minute, kept for good (IndexedDB 'heart', key = minute since 1970) ----------
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((yes, no) => {
+    const r = indexedDB.open('heart', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('min');
+    r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error);
+  }));
+  async function keep(mins) {
+    try {
+      const d = await db(), t = d.transaction('min', 'readwrite'), st = t.objectStore('min');
+      for (const k in mins) st.put(mins[k], +k);
+      return await new Promise(ok => { t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false); });
+    } catch (_) { return false; }
+  }
+  async function range(a, b) {
+    try {
+      const d = await db(), st = d.transaction('min').objectStore('min'), q = IDBKeyRange.bound(a, b), get = r => new Promise((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
+      const [ks, vs] = await Promise.all([get(st.getAllKeys(q)), get(st.getAll(q))]), out = {};
+      ks.forEach((k, i) => { out[k] = vs[i]; });
+      return out;
+    } catch (_) { const m = read(MIN, {}), out = {}; for (const k in m) if (+k >= a && +k <= b) out[k] = m[k]; return out; }
+  }
+  const listeners = [];
+  const changed = () => listeners.forEach(f => f());
 
   // ---------- maths ----------
   // One minute of readings, boiled down. A beat is good if it's plausible and within 25% of the local median
@@ -238,6 +263,7 @@ window.Heart = (function () {
       for (const k in mins) if (+k < old) delete mins[k];
       mins[cur] = squash(hrs, rr);
       hrs = []; rr = [];
+      keep({ [cur]: mins[cur] }).then(changed);
       if (!write(MIN, mins)) say('This browser blocked saving', true);
       update(mins);
     }
@@ -324,8 +350,8 @@ window.Heart = (function () {
       else if (a === 'import') root.querySelector('input[type=file]').click();
       else if (a === 'export') {
         const days = read(DAYS, {});
-        if (!Object.keys(days).length) { say('Nothing to export yet'); return; }
-        const file = new File([JSON.stringify({ kind: 'recovery', days }, null, 1)], 'recovery.json', { type: 'application/json' });
+        if (!Object.keys(days).length && !Object.keys(read(MIN, {})).length) { say('Nothing to export yet'); return; }
+        const file = new File([JSON.stringify({ kind: 'recovery', days, minutes: await range(0, 1e9) })], 'recovery.json', { type: 'application/json' });
         if (/iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return; }
         const l = document.createElement('a'); l.href = URL.createObjectURL(file); l.download = file.name; l.click();
         setTimeout(() => URL.revokeObjectURL(l.href), 1000);
@@ -339,19 +365,23 @@ window.Heart = (function () {
       const f = e.target.files[0]; e.target.value = '';
       if (!f) return;
       try {
-        const inc = JSON.parse(await f.text()).days, days = read(DAYS, {}), num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
+        const file = JSON.parse(await f.text()), inc = file.days, days = read(DAYS, {}), num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
         let n = 0;
         for (const k in inc) {
           const d = inc[k];
           if (!/^\d{4}-\d\d-\d\d$/.test(k) || !num(d.rhr, 20, 200) || !num(d.hr, 20, 200) || !num(d.sleep, 1, 1440) || !num(d.from, 0, 1e14) || !num(d.to, 0, 1e14) || !(d.hrv == null || num(d.hrv, 1, 500))) continue;
           if (!days[k] || d.sleep > days[k].sleep) { days[k] = { rhr: d.rhr, hr: d.hr, hrv: d.hrv == null ? null : d.hrv, sleep: d.sleep, from: d.from, to: d.to }; n++; }
         }
-        write(DAYS, days); draw(days); say(n ? `Added ${n} night${n > 1 ? 's' : ''}` : 'No new nights in that file');
+        const mins = {}, have = await range(0, 1e9);
+        for (const k in file.minutes || {}) { const v = file.minutes[k]; if (/^\d{8}$/.test(k) && !have[k] && Array.isArray(v) && v.length === 5 && v.every(x => num(x, 0, 1e9)) && num(v[0], 20, 250)) mins[k] = v; }
+        await keep(mins);
+        write(DAYS, days); draw(days); changed(); say(n ? `Added ${n} night${n > 1 ? 's' : ''}` : 'No new nights in that file');
       } catch (_) { say('That isn’t a recovery export', true); }
     });
     addEventListener('pagehide', flush);
     if (!can) { btn('connect').hidden = true; say(/iPhone|iPad/.test(navigator.userAgent) ? 'On iPhone, open this site in the free Bluefy browser to connect the band.' : 'Connecting the band needs Chrome or Edge on a computer, or Chrome on Android.'); }
     update(read(MIN, {}));
+    keep(read(MIN, {})).then(changed);   // carry over anything recorded before the archive existed
   }
-  return { mount, squash, night, readiness };
+  return { mount, squash, night, readiness, range, dayOf, days: () => read(DAYS, {}), onChange: f => listeners.push(f) };
 })();

@@ -204,11 +204,34 @@ a:hover { text-decoration: underline; }
 .rc-clock span { font-size: 18px; }
 .rc-dark button { position: absolute; bottom: max(48px, env(safe-area-inset-bottom)); font: inherit; font-size: 18px; color: #5a4032; background: none; border: 1px solid #33231b; border-radius: 999px; padding: 12px 30px; cursor: pointer; }
 
+/* body & training */
+.t-lab .tile-body { display: flex; flex-direction: column; gap: 10px; }
+.lab-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.lab-view svg { display: block; width: 100%; flex: 1; min-height: 0; }
+.lab-view text { fill: var(--muted); font-size: 12px; }
+.lab-head { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); flex-wrap: wrap; }
+.lab-head b { font-weight: 500; color: var(--text); }
+.lab-head .bj-link { font-size: 22px; line-height: 1; text-decoration: none; padding: 2px 8px; }
+.lab-head .bj-link:disabled { opacity: .3; }
+.t-lab b.good { color: #8dffbd; } .t-lab b.low { color: #ffb0bd; }
+.lab-grid { stroke: var(--line); }
+.lab-sleep { fill: rgba(var(--accent-rgb), .08); }
+.lab-hr { fill: none; stroke: var(--vo2); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.lab-band { fill: rgba(var(--accent-rgb), .13); }
+.lab-hrv { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; }
+.lab-dot { fill: var(--accent); }
+.lab-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.lab-card { padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, .04); border-top: 3px solid var(--muted); font-size: 15px; line-height: 1.5; color: var(--muted); }
+.lab-card.easy { border-color: var(--easy); } .lab-card.threshold { border-color: var(--threshold); } .lab-card.vo2 { border-color: var(--vo2); }
+.lab-card b { font-size: 25px; font-weight: 500; color: var(--text); }
+.lab-card i { font-size: 13px; }
+.lab-note { font-size: 15px; line-height: 1.45; color: var(--muted); }
+
 /* ---------- Phone: tiles stack in one scrolling column ---------- */
 body.stack, .stack html { overflow: auto; height: auto; }
 .stack .viewport { position: static; overflow: visible; touch-action: auto; }
 .stack .plane { position: static; transform: none !important; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 76px 12px 40px; }
-.stack .t-chart, .stack .t-cal, .stack .t-log, .stack .t-jack, .stack .t-heart, .stack .t-champs { grid-column: 1 / -1; }
+.stack .t-chart, .stack .t-cal, .stack .t-log, .stack .t-jack, .stack .t-heart, .stack .t-lab, .stack .t-champs { grid-column: 1 / -1; }
 .stack .tile { padding: 16px; }
 .stack .tile .value { font-size: 38px; }
 .stack .tile .label { font-size: 11px; letter-spacing: .1em; }
@@ -229,6 +252,8 @@ body.stack, .stack html { overflow: auto; height: auto; }
 .stack .rc-chart text { font-size: 17px; }
 .stack .rc-actions { flex-wrap: wrap; }
 .stack .rc-foot { flex-wrap: wrap; }
+.stack .lab-view svg { height: auto; flex: none; }
+.stack .lab-grid4 { grid-template-columns: 1fr 1fr; }
 .stack .chip { width: 40px; height: 40px; }
 .stack .t-chart .legend { position: static; margin-bottom: 8px; }
 .stack .t-log .filters { position: static; margin-bottom: 10px; align-self: flex-start; }
@@ -256,6 +281,7 @@ body.stack, .stack html { overflow: auto; height: auto; }
 .mini .m-chart { fill: rgba(var(--accent-rgb), .25); }
 .mini .m-champs { fill: rgba(255, 207, 112, .35); stroke: var(--gold); }
 .mini .m-jack { fill: rgba(60, 200, 150, .25); stroke: rgba(120, 220, 180, .6); }
+.mini .m-lab { fill: rgba(var(--accent-rgb), .16); }
 .mini .m-heart { fill: rgba(255, 95, 120, .22); stroke: rgba(255, 95, 120, .6); }
 .mini .m-view { fill: rgba(var(--accent-rgb), .08); stroke: rgba(var(--accent-rgb), .7); stroke-width: 1; }
 .compass { left: 0; top: 0; width: 60px; height: 60px; margin: -30px 0 0 -30px; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 25; }
