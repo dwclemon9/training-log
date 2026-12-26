@@ -60,6 +60,9 @@ window.RUNS = [
   {"id": "2026-12-23-1", "date": "2026-12-23", "type": "easy", "miles": 7},
   {"id": "2026-12-24-1", "date": "2026-12-24", "session": "AM", "type": "easy", "miles": 7},
   {"id": "2026-12-24-2", "date": "2026-12-24", "session": "PM", "type": "easy", "miles": 7},
+  {"id": "2026-12-25-1", "date": "2026-12-25", "session": "AM", "type": "easy", "miles": 7, "notes": "Weather kept him off the track for speed dev", "strides": true},
+  {"id": "2026-12-25-2", "date": "2026-12-25", "session": "PM", "type": "easy", "miles": 7},
+  {"id": "2026-12-26-1", "date": "2026-12-26", "session": "AM", "type": "threshold", "miles": 8.4, "surface": "treadmill", "notes": "8 × 3:00, first 4 @ 5:27, last 4 @ 5:24. 2 up, 2 down"},
 ];
 
 // Workout reps. "run" is the id of the run they belong to.
@@ -187,4 +190,12 @@ window.REPS = [
   {"run": "2026-12-22-2", "rep": 6, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time", "recovery": "1:00"},
   {"run": "2026-12-22-2", "rep": 7, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time", "recovery": "1:00"},
   {"run": "2026-12-22-2", "rep": 8, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time"},
+  {"run": "2026-12-26-1", "rep": 1, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time"},
+  {"run": "2026-12-26-1", "rep": 2, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time"},
+  {"run": "2026-12-26-1", "rep": 3, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time"},
+  {"run": "2026-12-26-1", "rep": 4, "type": "threshold", "distance_m": 886, "time_s": 180, "basis": "time"},
+  {"run": "2026-12-26-1", "rep": 5, "type": "threshold", "distance_m": 894, "time_s": 180, "basis": "time"},
+  {"run": "2026-12-26-1", "rep": 6, "type": "threshold", "distance_m": 894, "time_s": 180, "basis": "time"},
+  {"run": "2026-12-26-1", "rep": 7, "type": "threshold", "distance_m": 894, "time_s": 180, "basis": "time"},
+  {"run": "2026-12-26-1", "rep": 8, "type": "threshold", "distance_m": 894, "time_s": 180, "basis": "time"},
 ];
