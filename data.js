@@ -66,6 +66,8 @@ window.RUNS = [
   {"id": "2026-12-26-2", "date": "2026-12-26", "session": "PM", "type": "threshold", "miles": 8.3, "notes": "10 × 2:00 @ ~5:00 effort on 1:00 jog (~7:45). Outside, 35°F and windy, dark; gym closed. No GPS — reps estimated 0.62–0.64 km (≈5:02–5:11/mi). 2.5 up, ~5 min down"},
   {"id": "2026-12-27-1", "date": "2026-12-27", "session": "AM", "type": "easy", "miles": 7},
   {"id": "2026-12-27-2", "date": "2026-12-27", "session": "PM", "type": "easy", "miles": 7, "strides": true},
+  {"id": "2026-12-28-1", "date": "2026-12-28", "session": "AM", "type": "easy", "miles": 7},
+  {"id": "2026-12-28-2", "date": "2026-12-28", "session": "PM", "type": "easy", "miles": 7},
 ];
 
 // Workout reps. "run" is the id of the run they belong to.
